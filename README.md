@@ -11,7 +11,18 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
 | Backend: Firestore, Firebase Auth (E-Mail-Link), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
 
-Anforderungen: [docs/anforderungen.md](docs/anforderungen.md)
+Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
+
+## Online
+
+Bei jedem Push auf `main` veröffentlicht GitHub Actions (`.github/workflows/pages.yml`):
+
+- App (Beispieldaten, mit „Testen als …“): https://wieselbasketball.github.io/sr-quittung/
+- Klickbarer Prototyp: https://wieselbasketball.github.io/sr-quittung/prototyp/
+
+Einmalig nötig: Repo öffentlich (oder GitHub Team) und unter Settings → Pages als Source „GitHub Actions“ wählen.
+
+**Keine echten Personendaten und keine Schlüssel ins Repo** – Beispieldaten bleiben erfunden, Secrets gehören in Firebase/Secret Manager.
 
 ## Entwickeln
 
