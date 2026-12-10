@@ -15,12 +15,10 @@ Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
 
 ## Online
 
-Bei jedem Push auf `main` veröffentlicht GitHub Actions (`.github/workflows/pages.yml`):
+Bei jedem Push auf `main` veröffentlicht GitHub Actions (`.github/workflows/pages.yml`) die App (Beispieldaten, mit „Testen als …“):
+https://wieselbasketball.github.io/sr-quittung/
 
-- App (Beispieldaten, mit „Testen als …“): https://wieselbasketball.github.io/sr-quittung/
-- Klickbarer Prototyp: https://wieselbasketball.github.io/sr-quittung/prototyp/
-
-Einmalig nötig: Repo öffentlich (oder GitHub Team) und unter Settings → Pages als Source „GitHub Actions“ wählen.
+Einmalig nötig: unter Settings → Pages als Source „GitHub Actions“ wählen.
 
 **Keine echten Personendaten und keine Schlüssel ins Repo** – Beispieldaten bleiben erfunden, Secrets gehören in Firebase/Secret Manager.
 

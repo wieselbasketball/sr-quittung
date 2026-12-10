@@ -1,8 +1,7 @@
 name: GitHub Pages
 
-# Baut die App (mit Demo-Login) und den Prototyp und veröffentlicht beides:
-#   https://wieselbasketball.github.io/sr-quittung/            -> App
-#   https://wieselbasketball.github.io/sr-quittung/prototyp/   -> Prototyp
+# Baut die App (mit Demo-Login) und veröffentlicht sie unter
+#   https://wieselbasketball.github.io/sr-quittung/
 # Einmalig nötig: Settings → Pages → Source: "GitHub Actions".
 
 on:
