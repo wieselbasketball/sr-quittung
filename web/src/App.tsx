@@ -1,0 +1,36 @@
+import { useAppData } from './data/AppData';
+import { BottomNav } from './components/Layout';
+import { useRoute } from './lib/router';
+import { Login } from './pages/Login';
+import { Games } from './pages/Games';
+import { ReceiptForm } from './pages/ReceiptForm';
+import { ReceiptView } from './pages/ReceiptView';
+import { Receipts } from './pages/Receipts';
+import { AdminFees } from './pages/AdminFees';
+import { AdminTeams } from './pages/AdminTeams';
+
+export function App() {
+  const { ready, user } = useAppData();
+  const route = useRoute();
+
+  if (!ready) return <main className="app"><p className="empty">Lädt …</p></main>;
+  if (!user) return <Login />;
+
+  const isAdmin = user.kind === 'admin';
+  let page;
+  switch (route.name) {
+    case 'formular': page = <ReceiptForm key={route.gameId} gameId={route.gameId} />; break;
+    case 'quittung': page = <ReceiptView nr={route.nr} />; break;
+    case 'quittungen': page = <Receipts />; break;
+    case 'gebuehren': page = isAdmin ? <AdminFees /> : <Games />; break;
+    case 'teams': page = isAdmin ? <AdminTeams /> : <Games />; break;
+    default: page = <Games />;
+  }
+
+  return (
+    <>
+      {page}
+      <BottomNav active={route.name} />
+    </>
+  );
+}

@@ -1,0 +1,55 @@
+import { useAppData } from '../data/AppData';
+import { dateTime, eur, longDate } from '../lib/format';
+import { go } from '../lib/router';
+
+export function ReceiptView({ nr }: { nr: string }) {
+  const { receipts, visibleTeamIds, team, user, setReceiptStatus, deleteReceipt } = useAppData();
+  const r = receipts.find((x) => x.nr === nr && visibleTeamIds.includes(x.teamId));
+  if (!r) return <main className="app"><p className="empty">Quittung nicht gefunden.</p></main>;
+  const t = team(r.teamId);
+
+  return (
+    <main className="app">
+      <button className="back" onClick={() => go({ name: 'quittungen' })}>← Quittungen</button>
+      <section className="receipt">
+        <div className="rhead">
+          <small>Quittung {r.nr}</small>
+          <strong>Weddinger Wiesel {t.name} – {r.game.away}</strong>
+          <small>{longDate(r.game.date)}, {r.game.time} Uhr · {t.liga} · {r.game.halle}</small>
+        </div>
+        <div className="perf" />
+        <div className="rbody">
+          {r.refs.map((ref, i) => (
+            <div key={i}>
+              <h2>{i + 1}. Schiedsrichter*in</h2>
+              <div className="line"><span>{ref.name}</span><span>Lizenz {ref.lizenz || '–'}</span></div>
+              <div className="line"><span>Spielleitungsgebühr</span><span>{eur(ref.gebuehr)}</span></div>
+              <div className="line"><span>Fahrtkosten</span><span>{eur(ref.fahrt)}</span></div>
+              {ref.signature && <img className="sigimg" alt={`Unterschrift ${ref.name}`} src={ref.signature} />}
+            </div>
+          ))}
+          {r.grund && <p className="note">Abweichung: {r.grund}</p>}
+          <div className="total"><span>Gesamt bar bezahlt</span><b>{eur(r.total)}</b></div>
+          <p className="note">Obigen Betrag bar erhalten. Bezahlt und quittiert von {r.quittiertVon} am {dateTime(r.quittiertAm)}.</p>
+
+          {r.status === 'uebertragen' ? (
+            <div className="status ok">✓ An easyVerein übertragen<span>Ausgabenbeleg {r.nr} · {r.kategorie}</span></div>
+          ) : (
+            <div className="status">Wartet auf easyVerein
+              <span>Die Anbindung ist noch nicht eingerichtet. Der Beleg über {eur(r.total)} wird auf „{r.kategorie}“ gebucht, sobald sie steht.</span>
+            </div>
+          )}
+
+          {user?.kind === 'admin' && r.status !== 'uebertragen' && (
+            <button className="btn" onClick={() => setReceiptStatus(r.nr, 'uebertragen')}>Als übertragen markieren</button>
+          )}
+          {user?.kind === 'admin' && (
+            <button className="btn ghost" onClick={async () => { await deleteReceipt(r.nr); go({ name: 'quittungen' }); }}>
+              Quittung löschen
+            </button>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
