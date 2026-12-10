@@ -16,8 +16,22 @@
 - Gebühren: BBV-Ausschreibung 2026/27 (Berliner Basketball Verband).
 - easyVerein-API (v2.0/v3.0): Schlüssel unter Einstellungen → easyVerein API, eigene Admin-Gruppe mit minimalen Rechten; Token 30 Tage gültig → Backend mit automatischer Erneuerung. Offen: Beleg mit PDF-Anhang per API (Plan B: CSV-Import).
 
+## Plan & Architektur (Entscheidung 10.12.2026)
+- **Datenbank: Firestore (Firebase).** Gemeinsame Daten für alle Geräte: Gebühren, Mannschaften, Trainer, Heimspiele, Quittungen.
+- **Login: Firebase Authentication mit E-Mail-Link** (ohne Passwort). Rolle (Trainer/Admin) und Mannschaften je Nutzer in Firestore.
+- **Zugriffsregeln: Firestore Security Rules.** Trainer lesen nur Spiele/Quittungen ihrer Mannschaften und legen Quittungen nur dafür an; nur Admins ändern Gebühren, Mannschaften, Trainer.
+- **Serverlogik: Cloud Functions** für Spielplan-Import (basketball-bund.net, zeitgesteuert) und easyVerein (Beleg anlegen, Token-Erneuerung). API-Schlüssel nur in Secret Manager. Hinweis: Cloud Functions brauchen den Blaze-Tarif (nutzungsbasiert, bei Vereinsgröße voraussichtlich im Freikontingent).
+- **Oberfläche:** bestehende App in `web/`; `LocalStore` wird durch einen `FirestoreStore` mit derselben `DataStore`-Schnittstelle ersetzt. Hosting: GitHub Pages oder Firebase Hosting.
+
+### Reihenfolge
+1. Firebase-Projekt, Firestore + Auth (E-Mail-Link), Security Rules, `FirestoreStore` → alle teilen dieselben Daten, Admin pflegt Teams/Trainer von Hand.
+2. Spielplan-Import als Cloud Function.
+3. easyVerein: Belege per Cloud Function schreiben; wenn möglich Mannschaften/Trainer aus easyVerein-Gruppen übernehmen.
+
 ## Offen
 - easyVerein: Tarif mit API? Wer erzeugt den Schlüssel? Kategorien je Mannschaft anlegen.
 - Echte BBV-Gebührensätze.
 - Club-ID der Weddinger Wiesel bei basketball-bund.net.
-- Hosting für Backend und Oberfläche.
+- Firebase-Projekt anlegen (Owner: Vereins-Account), Blaze-Tarif für Cloud Functions.
+- Hosting der Oberfläche: GitHub Pages (Repo öffentlich) oder Firebase Hosting.
+- easyVerein: Sind Mannschaften als Gruppen angelegt und Trainer zugeordnet?

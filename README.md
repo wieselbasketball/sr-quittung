@@ -9,7 +9,7 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Oberfläche (`web/`) | ✅ läuft mit Beispieldaten, Speicherung im Browser |
 | Spielplan-Import (basketball-bund.net) | ⏳ offen – Club-ID fehlt |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
-| Backend, Magic-Link-Login | ⏳ offen – Hosting klären |
+| Backend: Firestore, Firebase Auth (E-Mail-Link), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
 
 Anforderungen: [docs/anforderungen.md](docs/anforderungen.md)
 
@@ -38,7 +38,7 @@ web/src/
   components/         Unterschriftsfeld, Kopfzeile, Navigation, Spielkarte
 ```
 
-Das Backend wird später als zweite `DataStore`-Implementierung (`ApiStore`) angebunden; die Oberfläche bleibt dabei unverändert.
+Das Backend (Firestore) wird als zweite `DataStore`-Implementierung (`FirestoreStore`) angebunden; die Oberfläche bleibt dabei unverändert.
 
 ## Fachliche Regeln
 
