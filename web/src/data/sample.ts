@@ -1,33 +1,23 @@
-import type { FeeRule, Game, Team, Trainer } from '../types';
+import type { FeeRule, Trainer } from '../types';
 
-// Beispieldaten für die lokale Entwicklung.
-// Später: Spiele aus dem Spielplan-Import, alles andere aus der Admin-Pflege im Backend.
+// Startwerte, solange noch nichts gepflegt ist. Mannschaften und Heimspiele kommen echt
+// aus dem Spielplan (wiesel-spielplan); Gebühren und Trainer pflegt später der Admin in Firestore.
+// Keine echten Personendaten hier: Das Repo ist öffentlich.
 
+/** Beispielwerte – bitte mit der BBV-Ausschreibung abgleichen. */
 export const sampleFeeRules: FeeRule[] = [
-  { liga: 'Landesliga Herren', pro: 35, allein: 52.5, fahrt: 0 },
-  { liga: 'Bezirksliga Herren', pro: 25, allein: 37.5, fahrt: 0 },
-  { liga: 'U16 Oberliga', pro: 30, allein: 45, fahrt: 0 },
-  { liga: 'U12 Mini', pro: 16, allein: 24, fahrt: 0 },
+  { klasse: 'Regionalliga', pro: 45, allein: 67.5, fahrt: 0 },
+  { klasse: 'Erwachsene Oberliga', pro: 35, allein: 52.5, fahrt: 0 },
+  { klasse: 'Erwachsene sonstige', pro: 25, allein: 37.5, fahrt: 0 },
+  { klasse: 'Jugend Oberliga', pro: 30, allein: 45, fahrt: 0 },
+  { klasse: 'Jugend sonstige', pro: 20, allein: 30, fahrt: 0 },
+  { klasse: 'Mini', pro: 16, allein: 24, fahrt: 0 },
 ];
 
-export const sampleTeams: Team[] = [
-  { id: 'h1', name: 'Herren 1', liga: 'Landesliga Herren', kategorie: 'SR-Kosten Herren 1' },
-  { id: 'h2', name: 'Herren 2', liga: 'Bezirksliga Herren', kategorie: 'SR-Kosten Herren 2' },
-  { id: 'u16', name: 'U16', liga: 'U16 Oberliga', kategorie: 'SR-Kosten U16' },
-  { id: 'u12', name: 'U12', liga: 'U12 Mini', kategorie: 'SR-Kosten U12' },
-];
-
+/** Erfundene Trainer zum Testen; teamIds sind echte Team-IDs aus dem Spielplan. */
 export const sampleTrainers: Trainer[] = [
-  { id: 't1', name: 'David', email: 'david@beispiel.de', teamIds: ['h2'] },
-  { id: 't2', name: 'Anna K.', email: 'anna@beispiel.de', teamIds: ['u16', 'u12'] },
-  { id: 't3', name: 'Marco S.', email: 'marco@beispiel.de', teamIds: ['h1'] },
-];
-
-export const sampleGames: Game[] = [
-  { id: '4711', teamId: 'h2', date: '2026-12-12', time: '14:00', away: 'TuS Lichterfelde 4', halle: 'Sporthalle Wiesenstr.' },
-  { id: '4730', teamId: 'u16', date: '2026-12-13', time: '11:00', away: 'ALBA Berlin U16 3', halle: 'Sporthalle Wiesenstr.' },
-  { id: '4762', teamId: 'h1', date: '2026-12-13', time: '16:30', away: 'BG Zehlendorf 2', halle: 'Ernst-Reuter-Halle' },
-  { id: '4790', teamId: 'u12', date: '2026-12-14', time: '10:00', away: 'Pfeffersport U12', halle: 'Sporthalle Wiesenstr.' },
-  { id: '4815', teamId: 'h2', date: '2026-12-19', time: '18:00', away: 'SV Pfefferwerk 3', halle: 'Sporthalle Wiesenstr.' },
-  { id: '4842', teamId: 'u16', date: '2027-01-10', time: '12:00', away: 'Spandau Basketball U16', halle: 'Sporthalle Wiesenstr.' },
+  { id: 't1', name: 'Test-Trainer Herren 2', email: 'herren2@beispiel.de', teamIds: ['313394'] },
+  { id: 't2', name: 'Test-Trainerin Damen', email: 'damen@beispiel.de', teamIds: ['158933', '167907'] },
+  { id: 't3', name: 'Test-Trainer U16', email: 'u16@beispiel.de', teamIds: ['313615', '316665', '321038'] },
+  { id: 't4', name: 'Test-Trainerin Minis', email: 'minis@beispiel.de', teamIds: ['313304', '313339', '262404', '323436'] },
 ];

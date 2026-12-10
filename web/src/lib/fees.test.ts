@@ -1,22 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { feeRuleFor, isDeviating, receiptTotal, suggestedFee, validateRefs } from './fees';
+import { feeClassFor, feeRuleFor, isDeviating, receiptTotal, suggestedFee, validateRefs } from './fees';
 import { parseAmount } from './format';
-import type { RefereeEntry } from '../types';
+import type { FeeRule, RefereeEntry } from '../types';
 
-const rules = [{ liga: 'Bezirksliga Herren', pro: 25, allein: 37.5, fahrt: 0 }];
+const rules: FeeRule[] = [{ klasse: 'Erwachsene sonstige', pro: 25, allein: 37.5, fahrt: 0 }];
 const ref = (p: Partial<RefereeEntry> = {}): RefereeEntry => ({
   name: 'Max', lizenz: '', gebuehr: 25, fahrt: 0, signature: 'data:x', ...p,
 });
 
+describe('Gebührenklasse aus Liganame', () => {
+  it.each([
+    ['2. Regionalliga Herren Ost', 'Regionalliga'],
+    ['2. Regionalliga Damen Ost', 'Regionalliga'],
+    ['Damen Oberliga', 'Erwachsene Oberliga'],
+    ['Herren Landesliga A', 'Erwachsene sonstige'],
+    ['Herren Kreisliga B', 'Erwachsene sonstige'],
+    ['Damen BBV-Pokal', 'Erwachsene sonstige'],
+    ['mu16 Oberliga 2', 'Jugend Oberliga'],
+    ['wu12 Oberliga Rückrunde', 'Jugend Oberliga'],
+    ['mu18 Landesliga B', 'Jugend sonstige'],
+    ['wu14 Bezirksliga A', 'Jugend sonstige'],
+    ['mu15 BBV-Pokal', 'Jugend sonstige'],
+    ['Mini u10 Anfänger 2', 'Mini'],
+    ['Mini wu10 Anfänger Rückrunde', 'Mini'],
+    ['Mini u9 Anfänger', 'Mini'],
+  ])('%s -> %s', (liga, klasse) => {
+    expect(feeClassFor(liga)).toBe(klasse);
+  });
+});
+
 describe('Gebührenvorschlag', () => {
   it('nimmt den Satz je Schiri bei zwei Schiris', () => {
-    expect(suggestedFee(feeRuleFor(rules, 'Bezirksliga Herren'), 2)).toBe(25);
+    expect(suggestedFee(feeRuleFor(rules, 'Herren Bezirksliga A'), 2)).toBe(25);
   });
   it('nimmt den Allein-Satz bei einem Schiri', () => {
-    expect(suggestedFee(feeRuleFor(rules, 'Bezirksliga Herren'), 1)).toBe(37.5);
+    expect(suggestedFee(feeRuleFor(rules, 'Herren Bezirksliga A'), 1)).toBe(37.5);
   });
-  it('liefert 0, wenn die Liga fehlt', () => {
-    expect(suggestedFee(feeRuleFor(rules, 'Unbekannt'), 2)).toBe(0);
+  it('liefert 0, wenn für die Klasse nichts hinterlegt ist', () => {
+    expect(suggestedFee(feeRuleFor(rules, 'Mini u9 Anfänger'), 2)).toBe(0);
   });
   it('erkennt Abweichungen centgenau', () => {
     expect(isDeviating(ref({ gebuehr: 25 }), 25)).toBe(false);

@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, User } from '../types';
-import { LocalStore, type DataStore } from './store';
+import { LocalStore, type DataStore, type TeamSettings } from './store';
 
 interface AppDataValue {
   ready: boolean;
+  /** Fehler beim Laden des Spielplans (App läuft dann ohne Spiele) */
+  loadError: string | null;
+  spielplanStand: string | null;
   feeRules: FeeRule[];
+  /** Mannschaften aus dem Spielplan, mit Vereinseinstellungen (Kategorie) */
   teams: Team[];
   trainers: Trainer[];
   games: Game[];
@@ -16,7 +20,7 @@ interface AppDataValue {
   visibleTeamIds: string[];
   team(id: string): Team;
   saveFeeRules(rules: FeeRule[]): Promise<void>;
-  saveTeamsAndTrainers(teams: Team[], trainers: Trainer[]): Promise<void>;
+  saveTeamsAndTrainers(settings: TeamSettings, trainers: Trainer[]): Promise<void>;
   saveReceipt(r: Receipt): Promise<void>;
   deleteReceipt(nr: string): Promise<void>;
   setReceiptStatus(nr: string, s: ExportStatus): Promise<void>;
@@ -28,8 +32,11 @@ const SESSION_KEY = 'srq:user';
 export function AppDataProvider({ children, store: given }: { children: ReactNode; store?: DataStore }) {
   const [store] = useState<DataStore>(() => given ?? new LocalStore());
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [stand, setStand] = useState<string | null>(null);
   const [feeRules, setFeeRules] = useState<FeeRule[]>([]);
-  const [teams, setTeams] = useState<Team[]>([]);
+  const [planTeams, setPlanTeams] = useState<Team[]>([]);
+  const [settings, setSettings] = useState<TeamSettings>({});
   const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
@@ -38,11 +45,27 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   });
 
   useEffect(() => {
-    Promise.all([store.getFeeRules(), store.getTeams(), store.getTrainers(), store.getGames(), store.getReceipts()])
-      .then(([f, t, tr, g, r]) => {
-        setFeeRules(f); setTeams(t); setTrainers(tr); setGames(g); setReceipts(r); setReady(true);
-      });
+    let alive = true;
+    (async () => {
+      const [f, s, tr, r] = await Promise.all([store.getFeeRules(), store.getTeamSettings(), store.getTrainers(), store.getReceipts()]);
+      if (!alive) return;
+      setFeeRules(f); setSettings(s); setTrainers(tr); setReceipts(r);
+      try {
+        const plan = await store.getSpielplan();
+        if (!alive) return;
+        setPlanTeams(plan.teams); setGames(plan.games); setStand(plan.stand);
+      } catch (e) {
+        if (alive) setLoadError(e instanceof Error ? e.message : String(e));
+      }
+      if (alive) setReady(true);
+    })();
+    return () => { alive = false; };
   }, [store]);
+
+  const teams = useMemo(
+    () => planTeams.map((t) => ({ ...t, kategorie: settings[t.id]?.kategorie ?? t.kategorie })),
+    [planTeams, settings],
+  );
 
   const user: User | null = useMemo(() => {
     if (userId === 'admin') return { kind: 'admin', name: 'Kassenwart' };
@@ -65,17 +88,17 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
     [user, teams],
   );
   const team = useCallback(
-    (id: string) => teams.find((t) => t.id === id) ?? { id, name: id, liga: '', kategorie: '' },
+    (id: string) => teams.find((t) => t.id === id) ?? { id, name: `Team ${id}`, ligen: [], kategorie: '' },
     [teams],
   );
 
   const reloadReceipts = useCallback(async () => setReceipts(await store.getReceipts()), [store]);
 
   const value: AppDataValue = {
-    ready, feeRules, teams, trainers, games, receipts, user, login, logout, visibleTeamIds, team,
+    ready, loadError, spielplanStand: stand, feeRules, teams, trainers, games, receipts, user, login, logout, visibleTeamIds, team,
     async saveFeeRules(rules) { await store.saveFeeRules(rules); setFeeRules(rules); },
-    async saveTeamsAndTrainers(t, tr) {
-      await store.saveTeams(t); await store.saveTrainers(tr); setTeams(t); setTrainers(tr);
+    async saveTeamsAndTrainers(s, tr) {
+      await store.saveTeamSettings(s); await store.saveTrainers(tr); setSettings(s); setTrainers(tr);
     },
     async saveReceipt(r) { await store.saveReceipt(r); await reloadReceipts(); },
     async deleteReceipt(nr) { await store.deleteReceipt(nr); await reloadReceipts(); },

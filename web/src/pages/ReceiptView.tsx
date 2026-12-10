@@ -13,9 +13,9 @@ export function ReceiptView({ nr }: { nr: string }) {
       <button className="back" onClick={() => go({ name: 'quittungen' })}>← Quittungen</button>
       <section className="receipt">
         <div className="rhead">
-          <small>Quittung {r.nr}</small>
-          <strong>Weddinger Wiesel {t.name} – {r.game.away}</strong>
-          <small>{longDate(r.game.date)}, {r.game.time} Uhr · {t.liga} · {r.game.halle}</small>
+          <small>Quittung {r.nr} · {t.name}{r.game.spielNr ? ` · Spiel-Nr. ${r.game.spielNr}` : ''}</small>
+          <strong>{r.game.home} – {r.game.away}</strong>
+          <small>{longDate(r.game.date)}, {r.game.time} Uhr · {r.game.liga}{r.game.halle ? ` · ${r.game.halle}` : ''}</small>
         </div>
         <div className="perf" />
         <div className="rbody">

@@ -1,6 +1,15 @@
-/** Eine Liga mit den Gebührenvorschlägen (gepflegt vom Admin). */
+/** Gebührenklasse, z. B. "Jugend Oberliga". Welche Liga in welche Klasse fällt, ergibt sich aus dem Liganamen. */
+export type FeeClass =
+  | 'Regionalliga'
+  | 'Erwachsene Oberliga'
+  | 'Erwachsene sonstige'
+  | 'Jugend Oberliga'
+  | 'Jugend sonstige'
+  | 'Mini';
+
+/** Gebührenvorschlag je Klasse (gepflegt vom Admin). */
 export interface FeeRule {
-  liga: string;
+  klasse: FeeClass;
   /** Spielleitungsgebühr je Schiri, wenn zwei pfeifen */
   pro: number;
   /** Spielleitungsgebühr, wenn ein Schiri allein pfeift */
@@ -9,11 +18,14 @@ export interface FeeRule {
   fahrt: number;
 }
 
-/** Eine eigene Mannschaft des Vereins. */
+/** Eine eigene Mannschaft (aus dem Spielplan) plus Vereinseinstellungen. */
 export interface Team {
+  /** teamPermanentId bei basketball-bund.net */
   id: string;
+  /** Anzeigename, z. B. "Herren 2" oder "wU14 1" */
   name: string;
-  liga: string;
+  /** Ligen der laufenden Saison (aus dem Spielplan) */
+  ligen: string[];
   /** easyVerein-Buchungskategorie, auf die SR-Kosten gebucht werden */
   kategorie: string;
 }
@@ -29,10 +41,14 @@ export type User = { kind: 'trainer'; trainer: Trainer } | { kind: 'admin'; name
 
 /** Ein Heimspiel aus dem Spielplan. */
 export interface Game {
+  /** matchId bei basketball-bund.net */
   id: string;
   teamId: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
+  liga: string;
+  spielNr: number | null;
+  home: string;
   away: string;
   halle: string;
 }

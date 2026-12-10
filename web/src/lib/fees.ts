@@ -1,7 +1,28 @@
-import type { FeeRule, RefereeEntry } from '../types';
+import type { FeeClass, FeeRule, RefereeEntry } from '../types';
+
+export const FEE_CLASSES: FeeClass[] = [
+  'Regionalliga',
+  'Erwachsene Oberliga',
+  'Erwachsene sonstige',
+  'Jugend Oberliga',
+  'Jugend sonstige',
+  'Mini',
+];
+
+/** Ordnet einen Liganamen aus dem Spielplan einer Gebührenklasse zu. */
+export function feeClassFor(liga: string): FeeClass {
+  const l = liga.toLowerCase();
+  if (l.includes('regionalliga')) return 'Regionalliga';
+  if (l.startsWith('mini') || /\b[mw]?u(8|9|10|11)\b/.test(l)) return 'Mini';
+  const youth = /\b[mw]?u\d{2}\b/.test(l);
+  const oberliga = l.includes('oberliga');
+  if (youth) return oberliga ? 'Jugend Oberliga' : 'Jugend sonstige';
+  return oberliga ? 'Erwachsene Oberliga' : 'Erwachsene sonstige';
+}
 
 export function feeRuleFor(rules: FeeRule[], liga: string): FeeRule {
-  return rules.find((r) => r.liga === liga) ?? { liga, pro: 0, allein: 0, fahrt: 0 };
+  const klasse = feeClassFor(liga);
+  return rules.find((r) => r.klasse === klasse) ?? { klasse, pro: 0, allein: 0, fahrt: 0 };
 }
 
 /** Vorgeschlagene Spielleitungsgebühr je Schiri, abhängig von der Anzahl. */

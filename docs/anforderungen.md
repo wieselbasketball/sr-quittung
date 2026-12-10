@@ -12,7 +12,8 @@
 - easyVerein bekommt einen Beleg mit Gesamtbetrag, gebucht auf die Kategorie der Mannschaft (z. B. „SR-Kosten Herren 2“); Belegtext mit Team, Spielnummer, quittierendem Trainer.
 
 ## Quellen
-- Spielplan: inoffizielle JSON-API von basketball-bund.net (`/rest/wam/liga/list`, `/rest/competition/spielplan/id/{ligaId}`), eigene Teams über Club-ID. Undokumentiert, kann sich ändern.
+- Spielplan: kommt aus dem Repo `wiesel-spielplan` (Verein 1588), das täglich alle Spiele von basketball-bund.net holt und als `spiele.json` auf GitHub Pages veröffentlicht. Die SR-App leitet daraus Mannschaften (mit Ligen) und Heimspiele ab – kein eigener Import nötig.
+- Gebühren je Gebührenklasse (Regionalliga, Erwachsene Oberliga/sonstige, Jugend Oberliga/sonstige, Mini); Klasse aus dem Liganamen.
 - Gebühren: BBV-Ausschreibung 2026/27 (Berliner Basketball Verband).
 - easyVerein-API (v2.0/v3.0): Schlüssel unter Einstellungen → easyVerein API, eigene Admin-Gruppe mit minimalen Rechten; Token 30 Tage gültig → Backend mit automatischer Erneuerung. Offen: Beleg mit PDF-Anhang per API (Plan B: CSV-Import).
 
@@ -20,18 +21,16 @@
 - **Datenbank: Firestore (Firebase).** Gemeinsame Daten für alle Geräte: Gebühren, Mannschaften, Trainer, Heimspiele, Quittungen.
 - **Login: Firebase Authentication mit E-Mail-Link** (ohne Passwort). Rolle (Trainer/Admin) und Mannschaften je Nutzer in Firestore.
 - **Zugriffsregeln: Firestore Security Rules.** Trainer lesen nur Spiele/Quittungen ihrer Mannschaften und legen Quittungen nur dafür an; nur Admins ändern Gebühren, Mannschaften, Trainer.
-- **Serverlogik: Cloud Functions** für Spielplan-Import (basketball-bund.net, zeitgesteuert) und easyVerein (Beleg anlegen, Token-Erneuerung). API-Schlüssel nur in Secret Manager. Hinweis: Cloud Functions brauchen den Blaze-Tarif (nutzungsbasiert, bei Vereinsgröße voraussichtlich im Freikontingent).
+- **Serverlogik: Cloud Functions** für easyVerein (Beleg anlegen, Token-Erneuerung). API-Schlüssel nur in Secret Manager. Hinweis: Cloud Functions brauchen den Blaze-Tarif (nutzungsbasiert, bei Vereinsgröße voraussichtlich im Freikontingent).
 - **Oberfläche:** bestehende App in `web/`; `LocalStore` wird durch einen `FirestoreStore` mit derselben `DataStore`-Schnittstelle ersetzt. Hosting: GitHub Pages oder Firebase Hosting.
 
 ### Reihenfolge
 1. Firebase-Projekt, Firestore + Auth (E-Mail-Link), Security Rules, `FirestoreStore` → alle teilen dieselben Daten, Admin pflegt Teams/Trainer von Hand.
-2. Spielplan-Import als Cloud Function.
-3. easyVerein: Belege per Cloud Function schreiben; wenn möglich Mannschaften/Trainer aus easyVerein-Gruppen übernehmen.
+2. easyVerein: Belege per Cloud Function schreiben; wenn möglich Mannschaften/Trainer aus easyVerein-Gruppen übernehmen.
 
 ## Offen
 - easyVerein: Tarif mit API? Wer erzeugt den Schlüssel? Kategorien je Mannschaft anlegen.
 - Echte BBV-Gebührensätze.
-- Club-ID der Weddinger Wiesel bei basketball-bund.net.
 - Firebase-Projekt anlegen (Owner: Vereins-Account), Blaze-Tarif für Cloud Functions.
 - Hosting der Oberfläche: GitHub Pages (Repo öffentlich) oder Firebase Hosting.
 - easyVerein: Sind Mannschaften als Gruppen angelegt und Trainer zugeordnet?

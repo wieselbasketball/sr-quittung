@@ -52,7 +52,7 @@ export function GameCard({ game, action, onClick, meta }: {
       <div className="date"><b>{game.time}</b><span>{d.weekday}, {d.day}</span></div>
       <div>
         <div className="teams"><span className="tag">{t.name}</span>gegen {game.away}</div>
-        <div className="meta">{meta ?? <>{t.liga} · Spiel {game.id}</>}</div>
+        <div className="meta">{meta ?? <>{game.liga}{game.halle ? ` · ${game.halle}` : ''}</>}</div>
       </div>
       {action}
     </button>

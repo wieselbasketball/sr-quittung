@@ -6,8 +6,8 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 
 | Teil | Status |
 |---|---|
-| Oberfläche (`web/`) | ✅ läuft mit Beispieldaten, Speicherung im Browser |
-| Spielplan-Import (basketball-bund.net) | ⏳ offen – Club-ID fehlt |
+| Oberfläche (`web/`) | ✅ läuft, Speicherung im Browser (bis Firestore) |
+| Mannschaften & Heimspiele | ✅ echt, aus [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan) (täglich von basketball-bund.net, Verein 1588) |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
 | Backend: Firestore, Firebase Auth (E-Mail-Link), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
 
@@ -31,6 +31,8 @@ npm run dev        # http://localhost:5173
 npm test           # Unit-Tests (Gebührenlogik)
 npm run build      # statischer Build nach web/dist
 ```
+
+Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
 Im Entwicklungsmodus gibt es auf der Anmeldeseite „Testen als …“, um als Trainer oder Kassenwart (Admin) einzusteigen. Für einen Demo-Build mit diesen Knöpfen: `VITE_DEMO_LOGIN=true npm run build`.
 

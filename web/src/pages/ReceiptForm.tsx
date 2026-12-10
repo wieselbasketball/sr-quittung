@@ -6,13 +6,11 @@ import { eur, formatAmount, longDate, parseAmount } from '../lib/format';
 import { go } from '../lib/router';
 import type { RefereeEntry } from '../types';
 
-const HOME = 'Weddinger Wiesel';
-
 export function ReceiptForm({ gameId }: { gameId: string }) {
   const { games, feeRules, team, user, visibleTeamIds, receipts, saveReceipt } = useAppData();
   const game = games.find((g) => g.id === gameId);
   const t = team(game?.teamId ?? '');
-  const rule = feeRuleFor(feeRules, t.liga);
+  const rule = feeRuleFor(feeRules, game?.liga ?? '');
 
   const [count, setCount] = useState<1 | 2>(2);
   const [refs, setRefs] = useState<RefereeEntry[]>(() =>
@@ -78,9 +76,9 @@ export function ReceiptForm({ gameId }: { gameId: string }) {
       <button className="back" onClick={() => go({ name: 'spiele' })}>← Heimspiele</button>
       <section className="receipt">
         <div className="rhead">
-          <small>Quittung über Schiedsrichtergebühren · Spiel {game.id}</small>
-          <strong>{HOME} {t.name} – {game.away}</strong>
-          <small>{longDate(game.date)}, {game.time} Uhr · {t.liga}</small>
+          <small>Quittung über Schiedsrichtergebühren · {t.name}{game.spielNr ? ` · Spiel-Nr. ${game.spielNr}` : ''}</small>
+          <strong>{game.home} – {game.away}</strong>
+          <small>{longDate(game.date)}, {game.time} Uhr · {game.liga}</small>
         </div>
         <div className="perf" />
         <div className="rbody">
@@ -109,7 +107,7 @@ export function ReceiptForm({ gameId }: { gameId: string }) {
                 {amountField(i, 'fahrt', 'Fahrtkosten €')}
               </div>
               <p className={isDeviating(r, suggestion) ? 'dev' : 'hint'}>
-                {isDeviating(r, suggestion) ? `Abweichend vom Vorschlag (${eur(suggestion)})` : `Vorschlag laut Gebührentabelle: ${eur(suggestion)}`}
+                {isDeviating(r, suggestion) ? `Abweichend vom Vorschlag (${eur(suggestion)})` : `Vorschlag „${rule.klasse}“: ${eur(suggestion)}`}
               </p>
               <SignaturePad label="Unterschrift: Betrag bar erhalten" value={r.signature} onChange={sigHandlers[i]} />
             </fieldset>
