@@ -36,7 +36,7 @@ npm run build      # statischer Build nach web/dist
 
 Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`), Trainer je Team aus `https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1` (`VITE_CP_TEAMS_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
-Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@weddinger-wiesel.de` / `admin@weddinger-wiesel.de`), Trainer wählen danach ihren Namen. Daten liegen in Firestore (`web/src/data/firestoreStore.ts`):
+Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@weddinger-wiesel.de` / `kassenwart@weddinger-wiesel.de`), Trainer wählen danach ihren Namen. Daten liegen in Firestore (`web/src/data/firestoreStore.ts`):
 
 - `config/fees`, `config/teamSettings`, `config/manualTrainers` – Admin-Pflege
 - `receipts/{nr}` – Quittungen ohne Unterschriften

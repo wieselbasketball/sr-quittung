@@ -23,7 +23,7 @@ export const db = getFirestore(app);
  */
 export const ACCOUNTS = {
   trainer: 'trainer@weddinger-wiesel.de',
-  admin: 'admin@weddinger-wiesel.de',
+  admin: 'kassenwart@weddinger-wiesel.de',
 } as const;
 
 export type Role = keyof typeof ACCOUNTS;

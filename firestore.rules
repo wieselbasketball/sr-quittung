@@ -1,13 +1,13 @@
 rules_version = '2';
 
 // Zugriffsregeln für die SR-Quittung.
-// Zwei Konten: trainer@… (alle Trainer, ein gemeinsames Passwort) und admin@… (Kassenwart).
+// Zwei Konten: trainer@… (alle Trainer, ein gemeinsames Passwort) und kassenwart@… (Admin).
 // Einspielen: Firebase-Konsole → Firestore Database → Regeln → Inhalt ersetzen → Veröffentlichen.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin()   { return request.auth != null && request.auth.token.email == 'admin@weddinger-wiesel.de'; }
+    function isAdmin()   { return request.auth != null && request.auth.token.email == 'kassenwart@weddinger-wiesel.de'; }
     function isTrainer() { return request.auth != null && request.auth.token.email == 'trainer@weddinger-wiesel.de'; }
     function signedIn()  { return isAdmin() || isTrainer(); }
 
