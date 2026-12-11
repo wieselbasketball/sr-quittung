@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import { useAppData } from '../data/AppData';
+import { ACCOUNTS, auth } from '../firebase';
 import { go } from '../lib/router';
 import type { Role } from '../firebase';
 
@@ -22,6 +24,17 @@ export function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState('');
+  const [info, setInfo] = useState('');
+
+  const forgot = async () => {
+    setError(''); setInfo('');
+    try {
+      await sendPasswordResetEmail(auth, ACCOUNTS[want]);
+      setInfo(`Link zum Zurücksetzen ist unterwegs an ${ACCOUNTS[want]} (geht an den Kassenwart). Bitte auch im Spam-Ordner nachsehen.`);
+    } catch (e) {
+      setError(authMessage(e));
+    }
+  };
 
   const submit = async () => {
     if (!password) return setError('Bitte Passwort eingeben.');
@@ -71,13 +84,15 @@ export function Login() {
       {hero}
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="seg" role="group" aria-label="Anmelden als">
-          <button type="button" aria-pressed={want === 'trainer'} onClick={() => setWant('trainer')}>Trainer</button>
-          <button type="button" aria-pressed={want === 'admin'} onClick={() => setWant('admin')}>Admin</button>
+          <button type="button" aria-pressed={want === 'trainer'} onClick={() => { setWant('trainer'); setInfo(''); }}>Trainer</button>
+          <button type="button" aria-pressed={want === 'admin'} onClick={() => { setWant('admin'); setInfo(''); }}>Admin</button>
         </div>
         <label htmlFor="pw">{want === 'admin' ? 'Admin-Passwort' : 'Trainer-Passwort'}</label>
         <input id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Anmelden …' : 'Anmelden'}</button>
+        <button className="link" type="button" onClick={() => void forgot()}>Passwort vergessen?</button>
+        {info && <p className="ok-msg" role="status">{info}</p>}
         <p className="note">Das Trainer-Passwort bekommst du vom Kassenwart. Du bleibst auf diesem Gerät angemeldet.</p>
       </form>
     </main>

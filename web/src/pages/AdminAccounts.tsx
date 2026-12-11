@@ -67,7 +67,7 @@ export function AdminAccounts() {
         currentLabel="Dein aktuelles Passwort"
         onChange={changeAdminPassword}
       />
-      <p className="note">Aktuelles Passwort vergessen? Dann in der Firebase-Konsole unter Authentication → Users beim jeweiligen Konto ein neues setzen.</p>
+      <p className="note">Aktuelles Passwort vergessen? Abmelden und auf der Anmeldeseite „Passwort vergessen?“ tippen – der Link geht per Mail an den Kassenwart.</p>
     </main>
   );
 }

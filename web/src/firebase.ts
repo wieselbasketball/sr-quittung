@@ -15,6 +15,8 @@ export const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+// Mails von Firebase (z. B. Passwort zurücksetzen) auf Deutsch
+auth.languageCode = 'de';
 export const db = getFirestore(app);
 
 /**
