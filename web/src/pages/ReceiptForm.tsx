@@ -5,6 +5,7 @@ import { feeRuleFor, isDeviating, receiptTotal, suggestedFee, validateRefs } fro
 import { eur, formatAmount, longDate, parseAmount } from '../lib/format';
 import { canEdit, editRef } from '../lib/receipt';
 import { go } from '../lib/router';
+import { SPIELPLAN_PORTAL_URL } from '../lib/spielplan';
 import type { RefereeEntry } from '../types';
 
 const emptyRef = (gebuehr: number, fahrt: number): RefereeEntry => ({ name: '', lizenz: '', gebuehr, fahrt, signature: null });
@@ -94,6 +95,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
           <small>{existing ? `Quittung ${existing.nr} bearbeiten` : 'Quittung über Schiedsrichtergebühren'} · {t.name}{game.spielNr ? ` · Spiel-Nr. ${game.spielNr}` : ''}</small>
           <strong>{game.home} – {game.away}</strong>
           <small>{longDate(game.date)}, {game.time} Uhr · {game.liga}</small>
+          <a className="rhead-link" href={SPIELPLAN_PORTAL_URL} target="_blank" rel="noopener">Im Spielplan ↗</a>
         </div>
         <div className="perf" />
         <div className="rbody">

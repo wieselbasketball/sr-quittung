@@ -3,6 +3,7 @@ import { useAppData } from '../data/AppData';
 import { GameCard, Header } from '../components/Layout';
 import { dateTime } from '../lib/format';
 import { go } from '../lib/router';
+import { SPIELPLAN_PORTAL_URL } from '../lib/spielplan';
 
 const DAY = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -55,6 +56,7 @@ export function Games() {
           Weitere {candidates.length - shown.length} Spiele anzeigen
         </button>
       )}
+      <a className="portal" href={SPIELPLAN_PORTAL_URL} target="_blank" rel="noopener">Zum Spielplan-Portal (Kampfgericht, alle Spiele) ↗</a>
       {spielplanStand && <p className="note">Spielplan von basketball-bund.net, Stand {dateTime(spielplanStand)}.</p>}
     </main>
   );

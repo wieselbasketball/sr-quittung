@@ -7,6 +7,9 @@ import type { Game, Team } from '../types';
 export const SPIELPLAN_URL =
   import.meta.env.VITE_SPIELPLAN_URL ?? 'https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json';
 
+/** Öffentliches Spielplan-Portal (Repo wiesel-spielplan) */
+export const SPIELPLAN_PORTAL_URL = import.meta.env.VITE_SPIELPLAN_PORTAL_URL ?? 'https://wieselbasketball.github.io/wiesel-spielplan/';
+
 /** Ein Spiel, wie es in spiele.json steht. */
 export interface SpielplanSpiel {
   id: number;
