@@ -1,11 +1,15 @@
 import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer } from '../types';
 import { FEE_CLASSES } from '../lib/fees';
 import { fromSpielplan, loadSpielplan } from '../lib/spielplan';
-import { sampleFeeRules, sampleTrainers } from './sample';
+import { loadCpTeams, trainersFromCp } from '../lib/cp';
+import { sampleFeeRules } from './sample';
 
 export interface Spielplan {
   teams: Team[];
   games: Game[];
+  /** Trainer aus dem Control Panel; null, wenn das CP nicht erreichbar war */
+  cpTrainers: Trainer[] | null;
+  cpError: string | null;
   /** Zeitpunkt des letzten Abrufs bei basketball-bund.net (ISO) */
   stand: string;
 }
@@ -24,8 +28,12 @@ export interface DataStore {
   saveTeamSettings(settings: TeamSettings): Promise<void>;
   getFeeRules(): Promise<FeeRule[]>;
   saveFeeRules(rules: FeeRule[]): Promise<void>;
-  getTrainers(): Promise<Trainer[]>;
-  saveTrainers(trainers: Trainer[]): Promise<void>;
+  /** In der App angelegte Trainer (zusätzlich zu denen aus dem CP) */
+  getManualTrainers(): Promise<Trainer[]>;
+  saveManualTrainers(trainers: Trainer[]): Promise<void>;
+  /** E-Mail je Trainer-ID (auch für CP-Trainer) */
+  getTrainerEmails(): Promise<Record<string, string>>;
+  saveTrainerEmails(emails: Record<string, string>): Promise<void>;
   getReceipts(): Promise<Receipt[]>;
   saveReceipt(receipt: Receipt): Promise<void>;
   deleteReceipt(nr: string): Promise<void>;
@@ -53,8 +61,13 @@ function write(name: string, value: unknown) {
 
 export class LocalStore implements DataStore {
   async getSpielplan() {
-    const datei = await loadSpielplan();
-    return { ...fromSpielplan(datei), stand: datei.stand };
+    const [datei, cp] = await Promise.all([
+      loadSpielplan(),
+      loadCpTeams().then((t) => ({ t, err: null }), (e: unknown) => ({ t: null, err: e instanceof Error ? e.message : String(e) })),
+    ]);
+    const plan = fromSpielplan(datei);
+    const ids = new Set(plan.teams.map((t) => t.id));
+    return { ...plan, stand: datei.stand, cpTrainers: cp.t ? trainersFromCp(cp.t, ids) : null, cpError: cp.err };
   }
   async getTeamSettings() { return read<TeamSettings>('teamSettings', {}); }
   async saveTeamSettings(s: TeamSettings) { write('teamSettings', s); }
@@ -64,8 +77,10 @@ export class LocalStore implements DataStore {
     return FEE_CLASSES.map((k) => saved.find((r) => r.klasse === k) ?? sampleFeeRules.find((r) => r.klasse === k)!);
   }
   async saveFeeRules(rules: FeeRule[]) { write('fees', rules); }
-  async getTrainers() { return read('trainers', sampleTrainers); }
-  async saveTrainers(trainers: Trainer[]) { write('trainers', trainers); }
+  async getManualTrainers() { return read<Trainer[]>('manualTrainers', []); }
+  async saveManualTrainers(trainers: Trainer[]) { write('manualTrainers', trainers); }
+  async getTrainerEmails() { return read<Record<string, string>>('trainerEmails', {}); }
+  async saveTrainerEmails(emails: Record<string, string>) { write('trainerEmails', emails); }
   async getReceipts() { return read<Receipt[]>('receipts', []); }
   async saveReceipt(receipt: Receipt) {
     const all = (await this.getReceipts()).filter((r) => r.nr !== receipt.nr);

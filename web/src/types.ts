@@ -33,8 +33,11 @@ export interface Team {
 export interface Trainer {
   id: string;
   name: string;
+  /** E-Mail für den Anmeldelink; steht nicht im CP, der Admin trägt sie nach */
   email: string;
   teamIds: string[];
+  /** 'cp': aus dem Control Panel der Website (Name und Teams dort pflegen); 'manuell': in der App angelegt */
+  source: 'cp' | 'manuell';
 }
 
 export type User = { kind: 'trainer'; trainer: Trainer } | { kind: 'admin'; name: string };

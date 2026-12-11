@@ -7,7 +7,8 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Teil | Status |
 |---|---|
 | Oberfläche (`web/`) | ✅ läuft, Speicherung im Browser (bis Firestore) |
-| Mannschaften & Heimspiele | ✅ echt, aus [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan) (täglich von basketball-bund.net, Verein 1588) |
+| Mannschaften & Heimspiele | ✅ echt, aus [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan) (täglich von basketball-bund.net, Verein 1588; Teamnamen aus dem Control Panel) |
+| Trainer | ✅ aus dem Control Panel der Website (`wiesel/v1/teams`), E-Mail ergänzt der Admin |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
 | Backend: Firestore, Firebase Auth (E-Mail-Link), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
 
@@ -32,7 +33,7 @@ npm test           # Unit-Tests (Gebührenlogik)
 npm run build      # statischer Build nach web/dist
 ```
 
-Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
+Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`), Trainer je Team aus `https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1` (`VITE_CP_TEAMS_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
 Im Entwicklungsmodus gibt es auf der Anmeldeseite „Testen als …“, um als Trainer oder Kassenwart (Admin) einzusteigen. Für einen Demo-Build mit diesen Knöpfen: `VITE_DEMO_LOGIN=true npm run build`.
 

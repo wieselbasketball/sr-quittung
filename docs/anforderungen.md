@@ -13,6 +13,7 @@
 
 ## Quellen
 - Spielplan: kommt aus dem Repo `wiesel-spielplan` (Verein 1588), das täglich alle Spiele von basketball-bund.net holt und als `spiele.json` auf GitHub Pages veröffentlicht. Die SR-App leitet daraus Mannschaften (mit Ligen) und Heimspiele ab – kein eigener Import nötig.
+- Trainer: aus dem Control Panel (CP) der Website, Team-API `wiesel/v1/teams?aktiv=1` (Feld `trainer`, nur Namen). Ein Trainer mit mehreren Teams wird zusammengefasst. E-Mail für den Login steht nicht im CP und wird vom Admin in der App ergänzt; zusätzliche Trainer (Vertretungen) können in der App angelegt werden.
 - Gebühren je Gebührenklasse (Regionalliga, Erwachsene Oberliga/sonstige, Jugend Oberliga/sonstige, Mini); Klasse aus dem Liganamen.
 - Gebühren: BBV-Ausschreibung 2026/27 (Berliner Basketball Verband).
 - easyVerein-API (v2.0/v3.0): Schlüssel unter Einstellungen → easyVerein API, eigene Admin-Gruppe mit minimalen Rechten; Token 30 Tage gültig → Backend mit automatischer Erneuerung. Offen: Beleg mit PDF-Anhang per API (Plan B: CSV-Import).

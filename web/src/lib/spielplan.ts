@@ -14,6 +14,8 @@ export interface SpielplanSpiel {
   zeit: string;
   teamId: number | null;
   team: string | null;
+  /** Teamname aus dem Control Panel der Website */
+  cpName?: string | null;
   ak: string | null;
   geschlecht: string | null;
   liga: string | null;
@@ -44,7 +46,7 @@ export function teamName(s: Pick<SpielplanSpiel, 'team' | 'ak' | 'geschlecht'>):
 
 /** Reihenfolge für Listen: Herren, Damen, dann Jugend von alt nach jung. */
 function sortKey(t: Team): string {
-  const m = t.name.match(/^(w?)U(\d+)/);
+  const m = t.name.match(/^([mw]?)U(\d+)/);
   if (m) return `2-${String(99 - Number(m[2])).padStart(2, '0')}-${m[1]}-${t.name}`;
   return t.name.startsWith('Herren') ? `0-${t.name}` : `1-${t.name}`;
 }
@@ -59,7 +61,7 @@ export function fromSpielplan(datei: SpielplanDatei): { teams: Team[]; games: Ga
     const id = String(s.teamId);
     let t = teams.get(id);
     if (!t) {
-      const name = teamName(s);
+      const name = s.cpName?.trim() || teamName(s);
       t = { id, name, ligen: [], kategorie: `SR-Kosten ${name}` };
       teams.set(id, t);
     }

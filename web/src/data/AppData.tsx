@@ -7,6 +7,8 @@ interface AppDataValue {
   /** Fehler beim Laden des Spielplans (App läuft dann ohne Spiele) */
   loadError: string | null;
   spielplanStand: string | null;
+  /** Control Panel nicht erreichbar: dann nur in der App angelegte Trainer */
+  cpError: string | null;
   feeRules: FeeRule[];
   /** Mannschaften aus dem Spielplan, mit Vereinseinstellungen (Kategorie) */
   teams: Team[];
@@ -20,7 +22,7 @@ interface AppDataValue {
   visibleTeamIds: string[];
   team(id: string): Team;
   saveFeeRules(rules: FeeRule[]): Promise<void>;
-  saveTeamsAndTrainers(settings: TeamSettings, trainers: Trainer[]): Promise<void>;
+  saveTeamsAndTrainers(settings: TeamSettings, manualTrainers: Trainer[], emails: Record<string, string>): Promise<void>;
   saveReceipt(r: Receipt): Promise<void>;
   deleteReceipt(nr: string): Promise<void>;
   setReceiptStatus(nr: string, s: ExportStatus): Promise<void>;
@@ -37,7 +39,10 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   const [feeRules, setFeeRules] = useState<FeeRule[]>([]);
   const [planTeams, setPlanTeams] = useState<Team[]>([]);
   const [settings, setSettings] = useState<TeamSettings>({});
-  const [trainers, setTrainers] = useState<Trainer[]>([]);
+  const [cpTrainers, setCpTrainers] = useState<Trainer[]>([]);
+  const [cpError, setCpError] = useState<string | null>(null);
+  const [manualTrainers, setManualTrainers] = useState<Trainer[]>([]);
+  const [emails, setEmails] = useState<Record<string, string>>({});
   const [games, setGames] = useState<Game[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [userId, setUserId] = useState<string | null>(() => {
@@ -47,13 +52,16 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [f, s, tr, r] = await Promise.all([store.getFeeRules(), store.getTeamSettings(), store.getTrainers(), store.getReceipts()]);
+      const [f, s, mt, em, r] = await Promise.all([
+        store.getFeeRules(), store.getTeamSettings(), store.getManualTrainers(), store.getTrainerEmails(), store.getReceipts(),
+      ]);
       if (!alive) return;
-      setFeeRules(f); setSettings(s); setTrainers(tr); setReceipts(r);
+      setFeeRules(f); setSettings(s); setManualTrainers(mt); setEmails(em); setReceipts(r);
       try {
         const plan = await store.getSpielplan();
         if (!alive) return;
         setPlanTeams(plan.teams); setGames(plan.games); setStand(plan.stand);
+        setCpTrainers(plan.cpTrainers ?? []); setCpError(plan.cpError);
       } catch (e) {
         if (alive) setLoadError(e instanceof Error ? e.message : String(e));
       }
@@ -65,6 +73,11 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   const teams = useMemo(
     () => planTeams.map((t) => ({ ...t, kategorie: settings[t.id]?.kategorie ?? t.kategorie })),
     [planTeams, settings],
+  );
+
+  const trainers = useMemo(
+    () => [...cpTrainers, ...manualTrainers].map((t) => ({ ...t, email: emails[t.id] ?? t.email ?? '' })),
+    [cpTrainers, manualTrainers, emails],
   );
 
   const user: User | null = useMemo(() => {
@@ -95,10 +108,11 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   const reloadReceipts = useCallback(async () => setReceipts(await store.getReceipts()), [store]);
 
   const value: AppDataValue = {
-    ready, loadError, spielplanStand: stand, feeRules, teams, trainers, games, receipts, user, login, logout, visibleTeamIds, team,
+    ready, loadError, spielplanStand: stand, cpError, feeRules, teams, trainers, games, receipts, user, login, logout, visibleTeamIds, team,
     async saveFeeRules(rules) { await store.saveFeeRules(rules); setFeeRules(rules); },
-    async saveTeamsAndTrainers(s, tr) {
-      await store.saveTeamSettings(s); await store.saveTrainers(tr); setSettings(s); setTrainers(tr);
+    async saveTeamsAndTrainers(s, mt, em) {
+      await store.saveTeamSettings(s); await store.saveManualTrainers(mt); await store.saveTrainerEmails(em);
+      setSettings(s); setManualTrainers(mt); setEmails(em);
     },
     async saveReceipt(r) { await store.saveReceipt(r); await reloadReceipts(); },
     async deleteReceipt(nr) { await store.deleteReceipt(nr); await reloadReceipts(); },

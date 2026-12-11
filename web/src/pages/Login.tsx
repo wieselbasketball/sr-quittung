@@ -6,12 +6,13 @@ export function Login() {
   const { trainers, team, login } = useAppData();
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState('');
+  const [pick, setPick] = useState('');
 
   const sendLink = () => {
     const m = email.trim().toLowerCase();
     if (!m) return setMsg('Bitte E-Mail-Adresse eingeben.');
-    const t = trainers.find((x) => x.email.toLowerCase() === m);
-    if (!t) return setMsg('Diese Adresse ist keinem Trainer zugeordnet. Der Admin trägt Trainer unter „Teams“ ein.');
+    const t = trainers.find((x) => x.email && x.email.toLowerCase() === m);
+    if (!t) return setMsg('Diese Adresse ist keinem Trainer zugeordnet. Der Admin trägt die E-Mail unter „Teams“ ein.');
     // TODO Backend: Magic-Link per E-Mail verschicken statt direkt anzumelden
     setMsg(`Entwicklungsmodus: Der Link würde jetzt an ${m} gehen. Du wirst als ${t.name} angemeldet.`);
     setTimeout(() => { login({ kind: 'trainer', trainer: t }); go({ name: 'spiele' }); }, 900);
@@ -36,13 +37,18 @@ export function Login() {
       {import.meta.env.DEV || import.meta.env.VITE_DEMO_LOGIN === 'true' ? (
         <>
           <h2>Testen als …</h2>
-          <div className="stack-list">
+          <label htmlFor="as">Trainer</label>
+          <select id="as" value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">– Trainer wählen ({trainers.length}) –</option>
             {trainers.map((t) => (
-              <button key={t.id} className="card user" onClick={() => { login({ kind: 'trainer', trainer: t }); go({ name: 'spiele' }); }}>
-                <span><b>{t.name}</b><span className="meta block">Trainer · {t.teamIds.map((x) => team(x).name).join(', ') || 'keine Mannschaft'}</span></span>
-                <span className="pill">Öffnen</span>
-              </button>
+              <option key={t.id} value={t.id}>{t.name} · {t.teamIds.map((x) => team(x).name).join(', ') || 'keine Mannschaft'}</option>
             ))}
+          </select>
+          <button className="btn ghost small" disabled={!pick} onClick={() => {
+            const t = trainers.find((x) => x.id === pick);
+            if (t) { login({ kind: 'trainer', trainer: t }); go({ name: 'spiele' }); }
+          }}>Als Trainer öffnen</button>
+          <div className="stack-list">
             <button className="card user" onClick={() => { login({ kind: 'admin', name: 'Kassenwart' }); go({ name: 'spiele' }); }}>
               <span><b>Kassenwart</b><span className="meta block">Admin · alle Mannschaften, Gebühren, Teams</span></span>
               <span className="pill">Öffnen</span>
