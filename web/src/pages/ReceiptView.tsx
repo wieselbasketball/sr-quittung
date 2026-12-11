@@ -1,5 +1,6 @@
 import { useAppData } from '../data/AppData';
 import { dateTime, eur, longDate } from '../lib/format';
+import { canDelete, canEdit, canSeeSignatures } from '../lib/receipt';
 import { go } from '../lib/router';
 
 export function ReceiptView({ nr }: { nr: string }) {
@@ -25,12 +26,16 @@ export function ReceiptView({ nr }: { nr: string }) {
               <div className="line"><span>{ref.name}</span><span>Lizenz {ref.lizenz || '–'}</span></div>
               <div className="line"><span>Spielleitungsgebühr</span><span>{eur(ref.gebuehr)}</span></div>
               <div className="line"><span>Fahrtkosten</span><span>{eur(ref.fahrt)}</span></div>
-              {ref.signature && <img className="sigimg" alt={`Unterschrift ${ref.name}`} src={ref.signature} />}
+              {ref.signature && (canSeeSignatures(user)
+                ? <img className="sigimg" alt={`Unterschrift ${ref.name}`} src={ref.signature} />
+                : <div className="signed">✓ Unterschrieben</div>)}
             </div>
           ))}
           {r.grund && <p className="note">Abweichung: {r.grund}</p>}
           <div className="total"><span>Gesamt bar bezahlt</span><b>{eur(r.total)}</b></div>
-          <p className="note">Obigen Betrag bar erhalten. Bezahlt und quittiert von {r.quittiertVon} am {dateTime(r.quittiertAm)}.</p>
+          <p className="note">Obigen Betrag bar erhalten. Bezahlt und quittiert von {r.quittiertVon} am {dateTime(r.quittiertAm)}.
+            {r.geaendertAm && <> Geändert von {r.geaendertVon} am {dateTime(r.geaendertAm)}.</>}
+          </p>
 
           {r.status === 'uebertragen' ? (
             <div className="status ok">✓ An easyVerein übertragen<span>Ausgabenbeleg {r.nr} · {r.kategorie}</span></div>
@@ -40,10 +45,16 @@ export function ReceiptView({ nr }: { nr: string }) {
             </div>
           )}
 
+          {canEdit(user, r) && (
+            <button className="btn ghost" onClick={() => go({ name: 'bearbeiten', nr: r.nr })}>Quittung bearbeiten</button>
+          )}
+          {user?.kind === 'trainer' && r.status === 'uebertragen' && (
+            <p className="note">Schon an easyVerein übertragen. Änderungen nur noch über den Kassenwart.</p>
+          )}
           {user?.kind === 'admin' && r.status !== 'uebertragen' && (
             <button className="btn" onClick={() => setReceiptStatus(r.nr, 'uebertragen')}>Als übertragen markieren</button>
           )}
-          {user?.kind === 'admin' && (
+          {canDelete(user) && (
             <button className="btn ghost" onClick={async () => { await deleteReceipt(r.nr); go({ name: 'quittungen' }); }}>
               Quittung löschen
             </button>

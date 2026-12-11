@@ -31,7 +31,7 @@ export function BottomNav({ active }: { active: Route['name'] }) {
   const items: [Route['name'], string][] = user.kind === 'admin'
     ? [['spiele', 'Alle Spiele'], ['quittungen', 'Quittungen'], ['gebuehren', 'Gebühren'], ['teams', 'Teams']]
     : [['spiele', 'Heimspiele'], ['quittungen', 'Quittungen']];
-  const current = active === 'formular' ? 'spiele' : active === 'quittung' ? 'quittungen' : active;
+  const current = active === 'formular' ? 'spiele' : active === 'quittung' || active === 'bearbeiten' ? 'quittungen' : active;
   return (
     <nav className="bottom">
       {items.map(([name, label]) => (

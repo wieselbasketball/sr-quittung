@@ -10,7 +10,7 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Mannschaften & Heimspiele | ✅ echt, aus [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan) (täglich von basketball-bund.net, Verein 1588; Teamnamen aus dem Control Panel) |
 | Trainer | ✅ aus dem Control Panel der Website (`wiesel/v1/teams`), E-Mail ergänzt der Admin |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
-| Backend: Firestore, Firebase Auth (E-Mail-Link), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
+| Backend: Firestore, Login mit zwei zentralen Passwörtern (Trainer/Admin), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
 
 Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
 
@@ -35,7 +35,7 @@ npm run build      # statischer Build nach web/dist
 
 Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`), Trainer je Team aus `https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1` (`VITE_CP_TEAMS_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
-Im Entwicklungsmodus gibt es auf der Anmeldeseite „Testen als …“, um als Trainer oder Kassenwart (Admin) einzusteigen. Für einen Demo-Build mit diesen Knöpfen: `VITE_DEMO_LOGIN=true npm run build`.
+Anmeldung: Trainer oder Admin wählen, Trainer wählen ihren Namen. Die Passwortprüfung wird mit Firebase aktiviert; bis dahin ist die Anmeldung offen und alle Daten bleiben im Browser.
 
 ## Aufbau
 
@@ -56,5 +56,6 @@ Das Backend (Firestore) wird als zweite `DataStore`-Implementierung (`FirestoreS
 
 - Eine Quittung pro Spiel, 1 oder 2 Schiris.
 - Gebühren werden aus der Gebührentabelle (Admin) **vorgeschlagen**, bleiben aber änderbar. Bei 1 Schiri gilt der Allein-Satz. Abweichungen werden markiert, ein Grund ist optional.
-- Trainer sehen nur Heimspiele ihrer Mannschaften. Der Admin sieht alles und pflegt Gebühren, Mannschaften (Liga, easyVerein-Kategorie) und Trainer.
+- Trainer sehen nur Heimspiele ihrer Mannschaften. Der Admin sieht alles, pflegt Gebühren und easyVerein-Kategorien und sieht als Einziger die Unterschriften.
+- Quittungen ändern: Lizenz-Nr./Grund frei; Name oder Betrag geändert → neue Unterschrift nötig. Nach Übertragung an easyVerein nur noch Admin. Löschen nur Admin.
 - Name und Unterschrift sind je Schiri Pflicht.

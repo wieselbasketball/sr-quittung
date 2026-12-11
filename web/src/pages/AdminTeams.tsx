@@ -9,7 +9,7 @@ export function AdminTeams() {
   const cpTrainers = data.trainers.filter((t) => t.source === 'cp');
   const [kategorien, setKategorien] = useState<Record<string, string>>(
     () => Object.fromEntries(data.teams.map((t) => [t.id, t.kategorie])));
-  const [emails, setEmails] = useState<Record<string, string>>(
+  const [emails] = useState<Record<string, string>>(
     () => Object.fromEntries(data.trainers.map((t) => [t.id, t.email])));
   const [manual, setManual] = useState<Trainer[]>(() => structuredClone(data.trainers.filter((t) => t.source === 'manuell')));
   const [msg, setMsg] = useState('');
@@ -26,11 +26,9 @@ export function AdminTeams() {
     setMsg('Gespeichert.');
   };
 
-  const ohneMail = cpTrainers.filter((t) => !emails[t.id]?.trim()).length;
-
   return (
     <main className="app">
-      <Header title="Teams & Trainer" note="Mannschaften und Trainer kommen automatisch aus dem Control Panel der Website und dem Spielplan. Hier ergänzt du nur, was dort fehlt: easyVerein-Kategorie und E-Mail für den Anmeldelink." />
+      <Header title="Teams & Trainer" note="Mannschaften und Trainer kommen automatisch aus dem Control Panel der Website und dem Spielplan. Hier ergänzt du nur die easyVerein-Kategorie und Vertretungen." />
 
       <h2>Mannschaften</h2>
       <div className="card">
@@ -55,21 +53,14 @@ export function AdminTeams() {
       ) : (
         <p className="note">
           {cpTrainers.length} Trainer. Namen und Mannschaften änderst du im Control Panel der Website.
-          {ohneMail > 0 && ` ${ohneMail} ohne E-Mail können sich noch nicht anmelden.`}
         </p>
       )}
       {cpTrainers.length > 0 && (
         <div className="card">
           {cpTrainers.map((t) => (
-            <div className="team-row" key={t.id}>
-              <div>
-                <b>{t.name}</b>
-                <div className="meta">{t.teamIds.map((id) => data.team(id).name).join(', ')}</div>
-              </div>
-              <div>
-                <label htmlFor={`mail-${t.id}`}>E-Mail für Anmeldelink</label>
-                <input id={`mail-${t.id}`} type="email" value={emails[t.id] ?? ''} onChange={(e) => setEmails((p) => ({ ...p, [t.id]: e.target.value }))} />
-              </div>
+            <div className="line" key={t.id}>
+              <b>{t.name}</b>
+              <span className="meta">{t.teamIds.map((id) => data.team(id).name).join(', ')}</span>
             </div>
           ))}
         </div>
@@ -79,14 +70,10 @@ export function AdminTeams() {
       <p className="note">Für Vertretungen oder Personen, die nicht im Control Panel stehen.</p>
       {manual.map((tr, i) => (
         <div className="card" key={tr.id}>
-          <div className="grid">
+          <div>
             <div>
               <label htmlFor={`tn${i}`}>Name</label>
               <input id={`tn${i}`} value={tr.name} onChange={(e) => setTrainer(i, { name: e.target.value })} />
-            </div>
-            <div>
-              <label htmlFor={`te${i}`}>E-Mail für Anmeldelink</label>
-              <input id={`te${i}`} type="email" value={emails[tr.id] ?? ''} onChange={(e) => setEmails((p) => ({ ...p, [tr.id]: e.target.value }))} />
             </div>
           </div>
           <details open={tr.teamIds.length === 0}>

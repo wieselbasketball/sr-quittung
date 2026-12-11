@@ -20,6 +20,7 @@ export function App() {
   let page;
   switch (route.name) {
     case 'formular': page = <ReceiptForm key={route.gameId} gameId={route.gameId} />; break;
+    case 'bearbeiten': page = <ReceiptForm key={`edit-${route.nr}`} editNr={route.nr} />; break;
     case 'quittung': page = <ReceiptView nr={route.nr} />; break;
     case 'quittungen': page = <Receipts />; break;
     case 'gebuehren': page = isAdmin ? <AdminFees /> : <Games />; break;

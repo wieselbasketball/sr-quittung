@@ -73,6 +73,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .sig canvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ink); }
 .sig-hint { position: absolute; left: 12px; bottom: 8px; font-size: 13px; color: var(--mute); pointer-events: none; }
 .sig-clear { position: absolute; right: 6px; top: 6px; font: inherit; font-size: 13px; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.signed { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ok); color: var(--ok); font-weight: 700; font-size: 15px; }
+.signed span { display: block; font-weight: 400; font-size: 13px; }
 .sigimg { height: 60px; background: var(--bg); border-radius: 8px; display: block; margin-top: 4px; max-width: 100%; }
 
 .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--ink); margin-top: 16px; padding-top: 10px; }

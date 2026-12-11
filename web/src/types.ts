@@ -78,5 +78,7 @@ export interface Receipt {
   total: number;
   quittiertVon: string;
   quittiertAm: string; // ISO
+  geaendertVon?: string;
+  geaendertAm?: string; // ISO
   status: ExportStatus;
 }

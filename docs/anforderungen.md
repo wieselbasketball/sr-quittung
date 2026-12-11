@@ -2,7 +2,7 @@
 
 ## Nutzer
 - Trainer der Heimmannschaft zahlen die Schiris bar und lassen auf ihrem Handy quittieren. Schiris nutzen die App nicht selbst.
-- Trainer sehen nur Heimspiele ihrer Mannschaften (mehrere Teams möglich). Anmeldung per E-Mail-Link ohne Passwort.
+- Trainer sehen nur Heimspiele ihrer Mannschaften (mehrere Teams möglich).
 - Admin (z. B. Kassenwart) pflegt Gebührentabelle, Mannschaften und Trainer.
 
 ## Quittung
@@ -13,15 +13,20 @@
 
 ## Quellen
 - Spielplan: kommt aus dem Repo `wiesel-spielplan` (Verein 1588), das täglich alle Spiele von basketball-bund.net holt und als `spiele.json` auf GitHub Pages veröffentlicht. Die SR-App leitet daraus Mannschaften (mit Ligen) und Heimspiele ab – kein eigener Import nötig.
-- Trainer: aus dem Control Panel (CP) der Website, Team-API `wiesel/v1/teams?aktiv=1` (Feld `trainer`, nur Namen). Ein Trainer mit mehreren Teams wird zusammengefasst. E-Mail für den Login steht nicht im CP und wird vom Admin in der App ergänzt; zusätzliche Trainer (Vertretungen) können in der App angelegt werden.
+- Trainer: aus dem Control Panel (CP) der Website, Team-API `wiesel/v1/teams?aktiv=1` (Feld `trainer`, nur Namen). Ein Trainer mit mehreren Teams wird zusammengefasst; Vertretungen kann der Admin in der App ergänzen.
 - Gebühren je Gebührenklasse (Regionalliga, Erwachsene Oberliga/sonstige, Jugend Oberliga/sonstige, Mini); Klasse aus dem Liganamen.
 - Gebühren: BBV-Ausschreibung 2026/27 (Berliner Basketball Verband).
 - easyVerein-API (v2.0/v3.0): Schlüssel unter Einstellungen → easyVerein API, eigene Admin-Gruppe mit minimalen Rechten; Token 30 Tage gültig → Backend mit automatischer Erneuerung. Offen: Beleg mit PDF-Anhang per API (Plan B: CSV-Import).
 
 ## Plan & Architektur (Entscheidung 10.12.2026)
 - **Datenbank: Firestore (Firebase).** Gemeinsame Daten für alle Geräte: Gebühren, Mannschaften, Trainer, Heimspiele, Quittungen.
-- **Login: Firebase Authentication mit E-Mail-Link** (ohne Passwort). Rolle (Trainer/Admin) und Mannschaften je Nutzer in Firestore.
-- **Zugriffsregeln: Firestore Security Rules.** Trainer lesen nur Spiele/Quittungen ihrer Mannschaften und legen Quittungen nur dafür an; nur Admins ändern Gebühren, Mannschaften, Trainer.
+- **Login: zwei zentrale Passwörter** (Entscheidung 11.12.2026), keine E-Mails:
+  - Trainer-Passwort für alle Trainer; danach wählt man seinen Namen (aus dem CP). An diese Person geht die Erstattung, der Name steht auf der Quittung. Passwort wechselt zur neuen Saison.
+  - Admin-Passwort (Kassenwart + Projektleitung): Gebühren, Teams, Quittungen löschen, Unterschriften sehen.
+  - Technisch: zwei feste Firebase-Auth-Konten (E-Mail/Passwort), in der App wird nur das Passwort eingegeben.
+  - Begründung: Erstattung geht an den genannten Trainer, pro Spiel nur eine Quittung, nur echte Heimspiele, Abweichungen markiert – Missbrauch bringt niemandem etwas. Schutzbedarf vor allem Datenschutz der Schiri-Daten.
+- **Zugriffsregeln: Firestore Security Rules.** Trainer-Konto: Quittungen anlegen und ändern (bis zur Übertragung an easyVerein), nicht löschen, Unterschriften nicht lesen. Admin-Konto: alles.
+- **Quittung ändern:** Lizenz-Nr. und Grund frei korrigierbar. Ändern sich Name oder Betrag eines Schiris, fällt seine Unterschrift weg und er muss neu unterschreiben (es bleibt eine Quittung pro Spiel). Nach der Übertragung an easyVerein ändert nur noch der Admin.
 - **Serverlogik: Cloud Functions** für easyVerein (Beleg anlegen, Token-Erneuerung). API-Schlüssel nur in Secret Manager. Hinweis: Cloud Functions brauchen den Blaze-Tarif (nutzungsbasiert, bei Vereinsgröße voraussichtlich im Freikontingent).
 - **Oberfläche:** bestehende App in `web/`; `LocalStore` wird durch einen `FirestoreStore` mit derselben `DataStore`-Schnittstelle ersetzt. Hosting: GitHub Pages oder Firebase Hosting.
 
