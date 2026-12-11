@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Minimales Hash-Routing: #spiele, #quittung/4711, #q/SRQ-4711, #bearbeiten/SRQ-4711, #quittungen, #gebuehren, #teams.
+ * Minimales Hash-Routing: #spiele, #quittung/4711, #q/SRQ-4711, #bearbeiten/SRQ-4711, #quittungen, #gebuehren, #teams, #zugaenge.
  * Hash statt Pfad, damit die App ohne Server-Rewrite-Regeln von jedem statischen Host läuft.
  */
 export type Route =
@@ -11,7 +11,8 @@ export type Route =
   | { name: 'bearbeiten'; nr: string }
   | { name: 'quittungen' }
   | { name: 'gebuehren' }
-  | { name: 'teams' };
+  | { name: 'teams' }
+  | { name: 'zugaenge' };
 
 export function parseHash(hash: string): Route {
   const [head, arg] = hash.replace(/^#\/?/, '').split('/');
@@ -22,6 +23,7 @@ export function parseHash(hash: string): Route {
     case 'quittungen': return { name: 'quittungen' };
     case 'gebuehren': return { name: 'gebuehren' };
     case 'teams': return { name: 'teams' };
+    case 'zugaenge': return { name: 'zugaenge' };
     default: return { name: 'spiele' };
   }
 }

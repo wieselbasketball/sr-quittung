@@ -29,7 +29,7 @@ export function BottomNav({ active }: { active: Route['name'] }) {
   const { user } = useAppData();
   if (!user) return null;
   const items: [Route['name'], string][] = user.kind === 'admin'
-    ? [['spiele', 'Alle Spiele'], ['quittungen', 'Quittungen'], ['gebuehren', 'Gebühren'], ['teams', 'Teams']]
+    ? [['spiele', 'Spiele'], ['quittungen', 'Quittungen'], ['gebuehren', 'Gebühren'], ['teams', 'Teams'], ['zugaenge', 'Zugänge']]
     : [['spiele', 'Heimspiele'], ['quittungen', 'Quittungen']];
   const current = active === 'formular' ? 'spiele' : active === 'quittung' || active === 'bearbeiten' ? 'quittungen' : active;
   return (

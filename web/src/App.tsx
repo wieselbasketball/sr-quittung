@@ -8,6 +8,7 @@ import { ReceiptView } from './pages/ReceiptView';
 import { Receipts } from './pages/Receipts';
 import { AdminFees } from './pages/AdminFees';
 import { AdminTeams } from './pages/AdminTeams';
+import { AdminAccounts } from './pages/AdminAccounts';
 
 export function App() {
   const { ready, user, role, dataReady, dataError, logout } = useAppData();
@@ -35,6 +36,7 @@ export function App() {
     case 'quittungen': page = <Receipts />; break;
     case 'gebuehren': page = isAdmin ? <AdminFees /> : <Games />; break;
     case 'teams': page = isAdmin ? <AdminTeams /> : <Games />; break;
+    case 'zugaenge': page = isAdmin ? <AdminAccounts /> : <Games />; break;
     default: page = <Games />;
   }
 

@@ -4,7 +4,7 @@ import { getFirestore } from 'firebase/firestore';
 
 // Web-App-Konfiguration aus der Firebase-Konsole. Nicht geheim: Zugriff regeln die
 // Firestore Security Rules (firestore.rules) und die zwei Anmeldekonten.
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: 'AIzaSyAZOZEwRMxWuOdTKmUiHgS3vGNJ5Qf6zL0',
   authDomain: 'wiesel-sr-quittung.firebaseapp.com',
   projectId: 'wiesel-sr-quittung',

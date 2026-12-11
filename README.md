@@ -46,7 +46,7 @@ Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@wed
 
 1. Firebase-Konsole → Authentication → E-Mail/Passwort aktivieren, die zwei Konten anlegen, unter Einstellungen → Autorisierte Domains `wieselbasketball.github.io` eintragen.
 2. Firestore Database (Standort `europe-west3`) → Regeln → Inhalt von [`firestore.rules`](firestore.rules) einfügen → Veröffentlichen. Nach jeder Änderung an der Datei erneut.
-3. Trainer-Passwort ändern (z. B. zur neuen Saison): Authentication → Users → Trainer-Konto → Passwort zurücksetzen.
+3. Passwörter ändern: in der App als Kassenwart unter „Zugänge“ (braucht das aktuelle Passwort). Aktuelles vergessen: Firebase-Konsole → Authentication → Users → Konto → Passwort zurücksetzen.
 
 ## Aufbau
 
