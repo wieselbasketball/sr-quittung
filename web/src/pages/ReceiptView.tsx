@@ -26,7 +26,7 @@ export function ReceiptView({ nr }: { nr: string }) {
               <div className="line"><span>{ref.name}</span><span>Lizenz {ref.lizenz || '–'}</span></div>
               <div className="line"><span>Spielleitungsgebühr</span><span>{eur(ref.gebuehr)}</span></div>
               <div className="line"><span>Fahrtkosten</span><span>{eur(ref.fahrt)}</span></div>
-              {ref.signature && (canSeeSignatures(user)
+              {ref.signature && (canSeeSignatures(user) && ref.signature.startsWith('data:')
                 ? <img className="sigimg" alt={`Unterschrift ${ref.name}`} src={ref.signature} />
                 : <div className="signed">✓ Unterschrieben</div>)}
             </div>

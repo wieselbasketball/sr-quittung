@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Zugriffsregeln für die SR-Quittung.
+// Zwei Konten: trainer@… (alle Trainer, ein gemeinsames Passwort) und admin@… (Kassenwart).
+// Einspielen: Firebase-Konsole → Firestore Database → Regeln → Inhalt ersetzen → Veröffentlichen.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin()   { return request.auth != null && request.auth.token.email == 'admin@weddinger-wiesel.de'; }
+    function isTrainer() { return request.auth != null && request.auth.token.email == 'trainer@weddinger-wiesel.de'; }
+    function signedIn()  { return isAdmin() || isTrainer(); }
+
+    // Gebühren, Team-Einstellungen, Vertretungen: alle lesen, nur Admin ändert
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Quittungen ohne Unterschriften
+    match /receipts/{nr} {
+      allow read: if signedIn();
+      allow delete: if isAdmin();
+      allow create: if isAdmin()
+        || (isTrainer() && request.resource.data.status == 'wartet');
+      // Trainer: ändern bis zur Übertragung an easyVerein, Status nicht selbst setzen
+      allow update: if isAdmin()
+        || (isTrainer()
+            && resource.data.status != 'uebertragen'
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.quittiertVon == resource.data.quittiertVon);
+    }
+
+    // Unterschriften (personenbezogen): nur Admin liest; Trainer schreiben sie mit der Quittung
+    match /signatures/{nr} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        || (isTrainer()
+            && existsAfter(/databases/$(database)/documents/receipts/$(nr))
+            && getAfter(/databases/$(database)/documents/receipts/$(nr)).data.status != 'uebertragen');
+    }
+  }
+}

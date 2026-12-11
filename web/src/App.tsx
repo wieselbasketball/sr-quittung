@@ -10,11 +10,21 @@ import { AdminFees } from './pages/AdminFees';
 import { AdminTeams } from './pages/AdminTeams';
 
 export function App() {
-  const { ready, user } = useAppData();
+  const { ready, user, role, dataReady, dataError, logout } = useAppData();
   const route = useRoute();
 
   if (!ready) return <main className="app"><p className="empty">Lädt …</p></main>;
   if (!user) return <Login />;
+  if (dataError) {
+    return (
+      <main className="app">
+        <p className="err" role="alert">Vereinsdaten konnten nicht geladen werden: {dataError}</p>
+        <button className="btn" onClick={() => window.location.reload()}>Neu laden</button>
+        <button className="btn ghost" onClick={logout}>Abmelden</button>
+      </main>
+    );
+  }
+  if (role && !dataReady) return <main className="app"><p className="empty">Lädt Quittungen …</p></main>;
 
   const isAdmin = user.kind === 'admin';
   let page;

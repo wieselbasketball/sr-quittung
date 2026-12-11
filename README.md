@@ -10,7 +10,8 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Mannschaften & Heimspiele | ✅ echt, aus [wiesel-spielplan](https://github.com/wieselbasketball/wiesel-spielplan) (täglich von basketball-bund.net, Verein 1588; Teamnamen aus dem Control Panel) |
 | Trainer | ✅ aus dem Control Panel der Website (`wiesel/v1/teams`), E-Mail ergänzt der Admin |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
-| Backend: Firestore, Login mit zwei zentralen Passwörtern (Trainer/Admin), Cloud Functions | ⏳ geplant – siehe docs/anforderungen.md |
+| Login (zwei zentrale Passwörter) + Firestore | ✅ Firebase-Projekt `wiesel-sr-quittung`, Regeln in `firestore.rules` |
+| easyVerein (Cloud Functions) | ⏳ offen |
 
 Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
 
@@ -35,7 +36,17 @@ npm run build      # statischer Build nach web/dist
 
 Mannschaften und Heimspiele kommen aus `https://wieselbasketball.github.io/wiesel-spielplan/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`), Trainer je Team aus `https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1` (`VITE_CP_TEAMS_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
-Anmeldung: Trainer oder Admin wählen, Trainer wählen ihren Namen. Die Passwortprüfung wird mit Firebase aktiviert; bis dahin ist die Anmeldung offen und alle Daten bleiben im Browser.
+Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@weddinger-wiesel.de` / `admin@weddinger-wiesel.de`), Trainer wählen danach ihren Namen. Daten liegen in Firestore (`web/src/data/firestoreStore.ts`):
+
+- `config/fees`, `config/teamSettings`, `config/manualTrainers` – Admin-Pflege
+- `receipts/{nr}` – Quittungen ohne Unterschriften
+- `signatures/{nr}` – Unterschriften, nur für das Admin-Konto lesbar
+
+### Firebase einrichten / Regeln ändern
+
+1. Firebase-Konsole → Authentication → E-Mail/Passwort aktivieren, die zwei Konten anlegen, unter Einstellungen → Autorisierte Domains `wieselbasketball.github.io` eintragen.
+2. Firestore Database (Standort `europe-west3`) → Regeln → Inhalt von [`firestore.rules`](firestore.rules) einfügen → Veröffentlichen. Nach jeder Änderung an der Datei erneut.
+3. Trainer-Passwort ändern (z. B. zur neuen Saison): Authentication → Users → Trainer-Konto → Passwort zurücksetzen.
 
 ## Aufbau
 

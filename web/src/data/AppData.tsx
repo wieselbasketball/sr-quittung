@@ -1,99 +1,131 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { ACCOUNTS, auth, roleOf, type Role } from '../firebase';
 import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, User } from '../types';
-import { LocalStore, type DataStore, type TeamSettings } from './store';
+import { FirestoreStore } from './firestoreStore';
+import type { DataStore, TeamSettings } from './store';
 
 interface AppDataValue {
+  /** Öffentliche Daten (Spielplan, CP) und Anmeldestatus geladen */
   ready: boolean;
   /** Fehler beim Laden des Spielplans (App läuft dann ohne Spiele) */
   loadError: string | null;
   spielplanStand: string | null;
   /** Control Panel nicht erreichbar: dann nur in der App angelegte Trainer */
   cpError: string | null;
+  /** Mit welchem Konto angemeldet (null = nicht angemeldet) */
+  role: Role | null;
+  /** Vereinsdaten aus Firestore geladen (nach der Anmeldung) */
+  dataReady: boolean;
+  dataError: string | null;
   feeRules: FeeRule[];
   /** Mannschaften aus dem Spielplan, mit Vereinseinstellungen (Kategorie) */
   teams: Team[];
   trainers: Trainer[];
   games: Game[];
   receipts: Receipt[];
+  /** Angemeldeter Nutzer; beim Trainer-Konto erst, wenn ein Name gewählt ist */
   user: User | null;
-  login(user: User): void;
+  signIn(role: Role, password: string): Promise<void>;
+  chooseTrainer(id: string): void;
   logout(): void;
   /** Team-IDs, die der angemeldete Nutzer sehen darf */
   visibleTeamIds: string[];
   team(id: string): Team;
   saveFeeRules(rules: FeeRule[]): Promise<void>;
-  saveTeamsAndTrainers(settings: TeamSettings, manualTrainers: Trainer[], emails: Record<string, string>): Promise<void>;
+  saveTeamsAndTrainers(settings: TeamSettings, manualTrainers: Trainer[]): Promise<void>;
   saveReceipt(r: Receipt): Promise<void>;
   deleteReceipt(nr: string): Promise<void>;
   setReceiptStatus(nr: string, s: ExportStatus): Promise<void>;
 }
 
 const Ctx = createContext<AppDataValue | null>(null);
-const SESSION_KEY = 'srq:user';
+const TRAINER_KEY = 'srq:trainer';
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function AppDataProvider({ children, store: given }: { children: ReactNode; store?: DataStore }) {
-  const [store] = useState<DataStore>(() => given ?? new LocalStore());
-  const [ready, setReady] = useState(false);
+  const roleRef = useRef<Role | null>(null);
+  const [store] = useState<DataStore>(() => given ?? new FirestoreStore(() => roleRef.current === 'admin'));
+  const [authKnown, setAuthKnown] = useState(false);
+  const [publicReady, setPublicReady] = useState(false);
+  const [role, setRole] = useState<Role | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [stand, setStand] = useState<string | null>(null);
-  const [feeRules, setFeeRules] = useState<FeeRule[]>([]);
   const [planTeams, setPlanTeams] = useState<Team[]>([]);
-  const [settings, setSettings] = useState<TeamSettings>({});
+  const [games, setGames] = useState<Game[]>([]);
   const [cpTrainers, setCpTrainers] = useState<Trainer[]>([]);
   const [cpError, setCpError] = useState<string | null>(null);
+
+  const [dataReady, setDataReady] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [feeRules, setFeeRules] = useState<FeeRule[]>([]);
+  const [settings, setSettings] = useState<TeamSettings>({});
   const [manualTrainers, setManualTrainers] = useState<Trainer[]>([]);
-  const [emails, setEmails] = useState<Record<string, string>>({});
-  const [games, setGames] = useState<Game[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
-  const [userId, setUserId] = useState<string | null>(() => {
-    try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; }
+  const [trainerId, setTrainerId] = useState<string | null>(() => {
+    try { return localStorage.getItem(TRAINER_KEY); } catch { return null; }
   });
 
+  // Öffentliche Daten: Spielplan und Trainer aus dem CP
   useEffect(() => {
     let alive = true;
-    (async () => {
-      const [f, s, mt, em, r] = await Promise.all([
-        store.getFeeRules(), store.getTeamSettings(), store.getManualTrainers(), store.getTrainerEmails(), store.getReceipts(),
-      ]);
-      if (!alive) return;
-      setFeeRules(f); setSettings(s); setManualTrainers(mt); setEmails(em); setReceipts(r);
-      try {
-        const plan = await store.getSpielplan();
+    store.getSpielplan()
+      .then((plan) => {
         if (!alive) return;
         setPlanTeams(plan.teams); setGames(plan.games); setStand(plan.stand);
         setCpTrainers(plan.cpTrainers ?? []); setCpError(plan.cpError);
-      } catch (e) {
-        if (alive) setLoadError(e instanceof Error ? e.message : String(e));
-      }
-      if (alive) setReady(true);
-    })();
+      })
+      .catch((e) => { if (alive) setLoadError(msg(e)); })
+      .finally(() => { if (alive) setPublicReady(true); });
     return () => { alive = false; };
   }, [store]);
+
+  // Anmeldung: Firebase merkt sich die Sitzung auf dem Gerät
+  useEffect(() => onAuthStateChanged(auth, (u) => {
+    const r = roleOf(u?.email);
+    roleRef.current = r;
+    setRole(r);
+    setAuthKnown(true);
+  }), []);
+
+  // Vereinsdaten nach der Anmeldung laden
+  useEffect(() => {
+    if (!role) { setDataReady(false); setReceipts([]); return; }
+    let alive = true;
+    setDataError(null);
+    Promise.all([store.getFeeRules(), store.getTeamSettings(), store.getManualTrainers(), store.getReceipts()])
+      .then(([f, s, mt, r]) => {
+        if (!alive) return;
+        setFeeRules(f); setSettings(s); setManualTrainers(mt); setReceipts(r); setDataReady(true);
+      })
+      .catch((e) => { if (alive) setDataError(msg(e)); });
+    return () => { alive = false; };
+  }, [role, store]);
 
   const teams = useMemo(
     () => planTeams.map((t) => ({ ...t, kategorie: settings[t.id]?.kategorie ?? t.kategorie })),
     [planTeams, settings],
   );
-
-  const trainers = useMemo(
-    () => [...cpTrainers, ...manualTrainers].map((t) => ({ ...t, email: emails[t.id] ?? t.email ?? '' })),
-    [cpTrainers, manualTrainers, emails],
-  );
+  const trainers = useMemo(() => [...cpTrainers, ...manualTrainers], [cpTrainers, manualTrainers]);
 
   const user: User | null = useMemo(() => {
-    if (userId === 'admin') return { kind: 'admin', name: 'Kassenwart' };
-    const t = trainers.find((x) => x.id === userId);
+    if (role === 'admin') return { kind: 'admin', name: 'Kassenwart' };
+    if (role !== 'trainer') return null;
+    const t = trainers.find((x) => x.id === trainerId);
     return t ? { kind: 'trainer', trainer: t } : null;
-  }, [userId, trainers]);
+  }, [role, trainerId, trainers]);
 
-  const login = useCallback((u: User) => {
-    const id = u.kind === 'admin' ? 'admin' : u.trainer.id;
-    try { sessionStorage.setItem(SESSION_KEY, id); } catch { /* ignorieren */ }
-    setUserId(id);
+  const signIn = useCallback(async (r: Role, password: string) => {
+    await signInWithEmailAndPassword(auth, ACCOUNTS[r], password);
+  }, []);
+  const chooseTrainer = useCallback((id: string) => {
+    try { localStorage.setItem(TRAINER_KEY, id); } catch { /* ignorieren */ }
+    setTrainerId(id);
   }, []);
   const logout = useCallback(() => {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch { /* ignorieren */ }
-    setUserId(null);
+    try { localStorage.removeItem(TRAINER_KEY); } catch { /* ignorieren */ }
+    setTrainerId(null);
+    void signOut(auth);
   }, []);
 
   const visibleTeamIds = useMemo(
@@ -108,11 +140,12 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   const reloadReceipts = useCallback(async () => setReceipts(await store.getReceipts()), [store]);
 
   const value: AppDataValue = {
-    ready, loadError, spielplanStand: stand, cpError, feeRules, teams, trainers, games, receipts, user, login, logout, visibleTeamIds, team,
+    ready: authKnown && publicReady, loadError, spielplanStand: stand, cpError, role, dataReady, dataError,
+    feeRules, teams, trainers, games, receipts, user, signIn, chooseTrainer, logout, visibleTeamIds, team,
     async saveFeeRules(rules) { await store.saveFeeRules(rules); setFeeRules(rules); },
-    async saveTeamsAndTrainers(s, mt, em) {
-      await store.saveTeamSettings(s); await store.saveManualTrainers(mt); await store.saveTrainerEmails(em);
-      setSettings(s); setManualTrainers(mt); setEmails(em);
+    async saveTeamsAndTrainers(s, mt) {
+      await store.saveTeamSettings(s); await store.saveManualTrainers(mt);
+      setSettings(s); setManualTrainers(mt);
     },
     async saveReceipt(r) { await store.saveReceipt(r); await reloadReceipts(); },
     async deleteReceipt(nr) { await store.deleteReceipt(nr); await reloadReceipts(); },

@@ -1,60 +1,84 @@
 import { useState } from 'react';
 import { useAppData } from '../data/AppData';
 import { go } from '../lib/router';
+import type { Role } from '../firebase';
+
+function authMessage(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Passwort falsch.';
+  if (code.includes('too-many-requests')) return 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.';
+  if (code.includes('network')) return 'Keine Verbindung. Bitte Internet prüfen.';
+  return 'Anmeldung fehlgeschlagen. Bitte erneut versuchen.';
+}
 
 /**
- * Anmeldung mit zentralem Passwort: ein Trainer-Passwort für alle Trainer, ein Admin-Passwort.
- * Trainer wählen danach ihren Namen (aus dem Control Panel); an diese Person geht die Erstattung.
- * Die Passwortprüfung kommt mit Firebase – bis dahin ist die Anmeldung offen (nur Testdaten im Browser).
+ * Anmeldung mit zentralem Passwort (Trainer-Konto oder Admin-Konto).
+ * Mit dem Trainer-Konto wählt man danach seinen Namen; an diese Person geht die Erstattung.
  */
 export function Login() {
-  const { trainers, team, login } = useAppData();
-  const [role, setRole] = useState<'trainer' | 'admin'>('trainer');
+  const { role, trainers, team, signIn, chooseTrainer, logout } = useAppData();
+  const [want, setWant] = useState<Role>('trainer');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState('');
 
-  const enter = () => {
-    if (role === 'admin') {
-      login({ kind: 'admin', name: 'Kassenwart' });
-    } else {
-      const t = trainers.find((x) => x.id === pick);
-      if (!t) return;
-      login({ kind: 'trainer', trainer: t });
+  const submit = async () => {
+    if (!password) return setError('Bitte Passwort eingeben.');
+    setBusy(true); setError('');
+    try {
+      await signIn(want, password);
+      setPassword('');
+      if (want === 'admin') go({ name: 'spiele' });
+    } catch (e) {
+      setError(authMessage(e));
+    } finally {
+      setBusy(false);
     }
-    go({ name: 'spiele' });
   };
+
+  const hero = (
+    <div className="login-hero">
+      <div className="ball" aria-hidden="true" />
+      <div className="club">Weddinger Wiesel e.V.</div>
+      <h1 className="big">Schiri-Quittungen</h1>
+    </div>
+  );
+
+  // Schritt 2: mit dem Trainer-Konto angemeldet, Name noch nicht gewählt
+  if (role === 'trainer') {
+    return (
+      <main className="app">
+        {hero}
+        <form onSubmit={(e) => { e.preventDefault(); if (pick) { chooseTrainer(pick); go({ name: 'spiele' }); } }}>
+          <label htmlFor="as">Wer bist du?</label>
+          <select id="as" value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">– Namen wählen ({trainers.length}) –</option>
+            {trainers.map((t) => (
+              <option key={t.id} value={t.id}>{t.name} · {t.teamIds.map((x) => team(x).name).join(', ') || 'keine Mannschaft'}</option>
+            ))}
+          </select>
+          <p className="note">Du siehst dann die Heimspiele deiner Mannschaften. Die Erstattung geht an den Namen, den du hier wählst. Dein Name fehlt? Dann bitte beim Kassenwart melden.</p>
+          <button className="btn" type="submit" disabled={!pick}>Weiter</button>
+          <button className="btn ghost" type="button" onClick={logout}>Abmelden</button>
+        </form>
+      </main>
+    );
+  }
 
   return (
     <main className="app">
-      <div className="login-hero">
-        <div className="ball" aria-hidden="true" />
-        <div className="club">Weddinger Wiesel e.V.</div>
-        <h1 className="big">Schiri-Quittungen</h1>
-      </div>
-
-      <form onSubmit={(e) => { e.preventDefault(); enter(); }}>
+      {hero}
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="seg" role="group" aria-label="Anmelden als">
-          <button type="button" aria-pressed={role === 'trainer'} onClick={() => setRole('trainer')}>Trainer</button>
-          <button type="button" aria-pressed={role === 'admin'} onClick={() => setRole('admin')}>Admin</button>
+          <button type="button" aria-pressed={want === 'trainer'} onClick={() => setWant('trainer')}>Trainer</button>
+          <button type="button" aria-pressed={want === 'admin'} onClick={() => setWant('admin')}>Admin</button>
         </div>
-
-        <label htmlFor="pw">{role === 'admin' ? 'Admin-Passwort' : 'Trainer-Passwort'}</label>
-        <input id="pw" type="password" autoComplete="current-password" placeholder="Noch nicht aktiv – einfach weiter" disabled />
-
-        {role === 'trainer' && (
-          <>
-            <label htmlFor="as">Wer bist du?</label>
-            <select id="as" value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">– Namen wählen ({trainers.length}) –</option>
-              {trainers.map((t) => (
-                <option key={t.id} value={t.id}>{t.name} · {t.teamIds.map((x) => team(x).name).join(', ') || 'keine Mannschaft'}</option>
-              ))}
-            </select>
-            <p className="note">Du siehst dann die Heimspiele deiner Mannschaften. Die Erstattung geht an den Namen, den du hier wählst.</p>
-          </>
-        )}
-
-        <button className="btn" type="submit" disabled={role === 'trainer' && !pick}>Anmelden</button>
-        <p className="note">Testphase: Die Passwortabfrage wird mit der gemeinsamen Datenbank aktiviert. Bis dahin bleiben alle Eingaben nur auf diesem Gerät.</p>
+        <label htmlFor="pw">{want === 'admin' ? 'Admin-Passwort' : 'Trainer-Passwort'}</label>
+        <input id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p className="err" role="alert">{error}</p>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? 'Anmelden …' : 'Anmelden'}</button>
+        <p className="note">Das Trainer-Passwort bekommst du vom Kassenwart. Du bleibst auf diesem Gerät angemeldet.</p>
       </form>
     </main>
   );

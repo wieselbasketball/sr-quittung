@@ -9,8 +9,6 @@ export function AdminTeams() {
   const cpTrainers = data.trainers.filter((t) => t.source === 'cp');
   const [kategorien, setKategorien] = useState<Record<string, string>>(
     () => Object.fromEntries(data.teams.map((t) => [t.id, t.kategorie])));
-  const [emails] = useState<Record<string, string>>(
-    () => Object.fromEntries(data.trainers.map((t) => [t.id, t.email])));
   const [manual, setManual] = useState<Trainer[]>(() => structuredClone(data.trainers.filter((t) => t.source === 'manuell')));
   const [msg, setMsg] = useState('');
 
@@ -21,8 +19,7 @@ export function AdminTeams() {
   const save = async () => {
     if (manual.some((t) => !t.name.trim())) return setMsg('Jeder zusätzliche Trainer braucht einen Namen.');
     const settings: TeamSettings = Object.fromEntries(Object.entries(kategorien).map(([id, k]) => [id, { kategorie: k.trim() }]));
-    const em = Object.fromEntries(Object.entries(emails).map(([id, e]) => [id, e.trim()]).filter(([, e]) => e));
-    await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })), em);
+    await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })));
     setMsg('Gespeichert.');
   };
 
