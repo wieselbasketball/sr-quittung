@@ -1,8 +1,9 @@
 name: GitHub Pages
 
 # Baut die App (mit Demo-Login) und veröffentlicht sie unter
-#   https://wieselbasketball.github.io/sr-quittung/
+#   https://quittung.wieselplus.de/
 # Einmalig nötig: Settings → Pages → Source: "GitHub Actions".
+# Eigene Domain: Settings → Pages → Custom domain = quittung.wieselplus.de (bei Actions-Deploy gilt keine CNAME-Datei).
 
 on:
   push:
