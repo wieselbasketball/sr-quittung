@@ -87,7 +87,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
   };
 
   return (
-    <main className="app">
+    <main className="app receipt-form">
       {existing
         ? <button className="back" onClick={() => go({ name: 'quittung', nr: existing.nr })}>← Quittung</button>
         : <button className="back" onClick={() => go({ name: 'spiele' })}>← Heimspiele</button>}
@@ -103,6 +103,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
           {existing && (
             <p className="note">Lizenz-Nr. und Grund kannst du einfach korrigieren. Änderst du Name oder Betrag eines Schiris, muss er neu unterschreiben.</p>
           )}
+          <div className="count-row">
           <span className="label">Wie viele Schiris sind da?</span>
           <div className="seg" role="group">
             {([1, 2] as const).map((c) => (
@@ -111,7 +112,9 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
               </button>
             ))}
           </div>
+          </div>
 
+          <div className="refs">
           {active.map((r, i) => {
             const keptSignature = Boolean(existing && r.signature && r.signature === existing.refs[i]?.signature);
             return (
@@ -142,20 +145,23 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
               </fieldset>
             );
           })}
+          </div>
 
+          <div className="rfoot">
           {deviates && (
-            <>
+            <div className="grund">
               <label htmlFor="grund">Grund für abweichenden Betrag (optional)</label>
               <input id="grund" value={grund} placeholder="z. B. Doppeleinsatz, verkürzte Spielzeit" onChange={(e) => setGrund(e.target.value)} />
-            </>
+            </div>
           )}
 
           <div className="total"><span>Gesamt bar bezahlt</span><b>{eur(total)}</b></div>
-          <p className="note">Buchungskonto: {t.kategorie || 'noch keins zugeordnet'} · Erstattung an {existing?.quittiertVon ?? userName}</p>
+          <p className="note">Erstattung an {existing?.quittiertVon ?? userName}</p>
           {errors.length > 0 && <p className="err" role="alert">{errors.join(' · ')}</p>}
           <button className="btn" disabled={saving} onClick={submit}>
             {existing ? (resignNeeded ? 'Mit neuer Unterschrift speichern' : 'Änderungen speichern') : 'Quittung abschließen'}
           </button>
+          </div>
         </div>
       </section>
     </main>
