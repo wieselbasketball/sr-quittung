@@ -112,10 +112,13 @@ export class EasyVereinClient {
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
   }
 
-  /** Mitglieds-ID zu einem Kontakt (nur die ID wird abgefragt). */
+  /**
+   * Mitglieds-ID zu einem Kontakt – aus dem Kontakt selbst (Feld `member`),
+   * damit die App kein Recht auf die Mitgliederverwaltung braucht.
+   */
   async findMemberId(contactId: number): Promise<number | null> {
-    const r = (await this.request('GET', `/member?contactDetails=${contactId}&limit=5&query={id}`)) as { results?: { id: number }[] };
-    return r.results?.[0]?.id ?? null;
+    const r = (await this.request('GET', `/contact-details/${contactId}?query={id,member}`)) as { member?: unknown };
+    return memberIdOf(r.member);
   }
 
   /** Kontakte, nur Name und ID (keine Adressen, Bank- oder Kontaktdaten). */
@@ -184,4 +187,12 @@ export function matchContacts(contacts: EvContact[], query: string, limit = 8): 
     .sort((a, b) => a.score - b.score || a.c.name.localeCompare(b.c.name, 'de'))
     .slice(0, limit)
     .map(({ c }) => c);
+}
+
+/** `member` kommt je nach API als Zahl, als URL ".../member/123" oder als Objekt {id}. */
+export function memberIdOf(m: unknown): number | null {
+  if (typeof m === 'number') return m;
+  if (typeof m === 'string') { const x = m.match(/(\d+)\/?$/); return x ? Number(x[1]) : null; }
+  if (m && typeof m === 'object' && typeof (m as { id?: unknown }).id === 'number') return (m as { id: number }).id;
+  return null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EasyVereinClient, matchContacts } from './easyverein.js';
+import { EasyVereinClient, matchContacts, memberIdOf } from './easyverein.js';
 
 type Call = { url: string; init: RequestInit };
 function fakeFetch(responses: Array<{ status?: number; body?: unknown; headers?: Record<string, string> }>) {
@@ -94,5 +94,14 @@ describe('Kontakte', () => {
     expect(matchContacts(all, 'frank').map((c) => c.id)).toEqual([2, 1]);
     expect(matchContacts(all, 'zoe gross').map((c) => c.id)).toEqual([3]);
     expect(matchContacts(all, '')).toEqual([]);
+  });
+});
+
+describe('memberIdOf', () => {
+  it('liest Zahl, URL und Objekt', () => {
+    expect(memberIdOf(12)).toBe(12);
+    expect(memberIdOf('https://easyverein.com/api/v2.0/member/345')).toBe(345);
+    expect(memberIdOf({ id: 7 })).toBe(7);
+    expect(memberIdOf(null)).toBeNull();
   });
 });
