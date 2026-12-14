@@ -2,14 +2,11 @@ import { useAppData } from '../data/AppData';
 import { dateTime, eur, longDate } from '../lib/format';
 import { canDelete, canEdit, canSeeSignatures } from '../lib/receipt';
 import { go } from '../lib/router';
-import { useState } from 'react';
-import { evError, evTransferNow, useLiveReceiptStatus } from '../lib/easyverein';
+import { useLiveReceiptStatus } from '../lib/easyverein';
 
 export function ReceiptView({ nr }: { nr: string }) {
   const { receipts, visibleTeamIds, team, user, deleteReceipt } = useAppData();
   const live = useLiveReceiptStatus(nr);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const found = receipts.find((x) => x.nr === nr && visibleTeamIds.includes(x.teamId));
   const r = found && live?.status ? { ...found, ...live } as typeof found : found;
   if (!r) return <main className="app"><p className="empty">Quittung nicht gefunden.</p></main>;
@@ -49,24 +46,13 @@ export function ReceiptView({ nr }: { nr: string }) {
             </div>
           ) : r.status === 'fehler' ? (
             <div className="status bad">Übertragung an easyVerein fehlgeschlagen
-              <span>{r.fehler || 'Unbekannter Fehler.'}{user?.kind === 'admin' ? ' Nach dem Beheben erneut freigeben.' : ' Der Kassenwart kümmert sich darum.'}</span>
+              <span>{r.fehler || 'Unbekannter Fehler.'} Wird in der nächsten Nacht erneut versucht{user?.kind === 'admin' ? ' – oder unter „Zugänge“ sofort' : ''}.</span>
             </div>
           ) : (
-            <div className="status">Wartet auf Prüfung durch den Kassenwart
-              <span>Nach seiner Freigabe geht sie als Beleg über {eur(r.total)} an easyVerein{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}.</span>
+            <div className="status">Wartet auf easyVerein
+              <span>Wird gleich als Beleg über {eur(r.total)} an easyVerein übertragen{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Ist easyVerein noch nicht verbunden, wartet sie, bis es so weit ist.</span>
             </div>
           )}
-
-          {user?.kind === 'admin' && r.status !== 'uebertragen' && (
-            <button className="btn" disabled={busy} onClick={async () => {
-              setBusy(true); setMsg(null);
-              try {
-                const res = await evTransferNow({ nr: r.nr });
-                setMsg(res.failed.length ? `Fehler: ${res.failed[0].error}` : res.transferred ? 'Freigegeben und an easyVerein übertragen.' : 'Nichts übertragen.');
-              } catch (e) { setMsg(evError(e)); } finally { setBusy(false); }
-            }}>{busy ? 'Überträgt …' : 'Freigeben & an easyVerein übertragen'}</button>
-          )}
-          {msg && <p className="note" role="status">{msg}</p>}
 
           {canEdit(user, r) && (
             <button className="btn ghost" onClick={() => go({ name: 'bearbeiten', nr: r.nr })}>Quittung bearbeiten</button>

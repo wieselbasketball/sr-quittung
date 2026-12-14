@@ -1,11 +1,13 @@
 import { initializeApp } from 'firebase-admin/app';
+// Stand: 2026-12-14 – erneut ausgerollt, damit die Aufruf-Freigabe gesetzt wird.
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions';
 import { EasyVereinClient, EasyVereinError, matchContacts, type EvContact } from './easyverein.js';
-import { runTransfer, type TransferResult } from './transfer.js';
+import { needsTransfer, runTransfer, type TransferResult } from './transfer.js';
 import type { Receipt, TeamSettings, TrainerContacts } from './types.js';
 
 initializeApp();
@@ -163,15 +165,30 @@ export const disconnectEasyverein = onCall(async (req) => {
 /** „Jetzt übertragen“ in der App. */
 export const transferNow = onCall({ timeoutSeconds: 300 }, async (req) => {
   requireAdmin(req);
-  const nr = typeof req.data?.nr === 'string' ? req.data.nr : undefined;
-  const r = await transferAll('manuell', nr);
+  const r = await transferAll('manuell');
   return { transferred: r.transferred.length, failed: r.failed };
 });
 
 /**
- * Jede Nacht um 3 Uhr: nur den easyVerein-Schlüssel bei Bedarf erneuern.
- * Übertragen wird ausschließlich nach Freigabe durch den Kassenwart (Knopf an der Quittung oder unter Zugänge).
+ * Sofort-Übertragung: sobald eine Quittung abgeschlossen oder von Trainer/Kassenwart geändert wird.
+ * Schreibt der Server selbst nur Status/Fehler/Beleg-ID, löst das keine neue Übertragung aus.
  */
+export const transferOnSave = onDocumentWritten({ document: 'receipts/{nr}', timeoutSeconds: 120 }, async (event) => {
+  const before = event.data?.before.data() as Receipt | undefined;
+  const after = event.data?.after.data() as Receipt | undefined;
+  if (!needsTransfer(before, after)) return;
+  if (!(await secretRef.get()).exists) {
+    logger.info('easyVerein nicht verbunden – Quittung wartet', { nr: event.params.nr });
+    return;
+  }
+  try {
+    await transferAll('sofort', event.params.nr);
+  } catch (e) {
+    logger.error('Sofort-Übertragung fehlgeschlagen', e);
+  }
+});
+
+/** Jede Nacht um 3 Uhr: Schlüssel bei Bedarf erneuern, liegengebliebene Quittungen nachholen. */
 export const nightlyTransfer = onSchedule({ schedule: '0 3 * * *', timeZone: 'Europe/Berlin', timeoutSeconds: 540 }, async () => {
   const connected = (await secretRef.get()).exists;
   if (!connected) {
@@ -179,13 +196,9 @@ export const nightlyTransfer = onSchedule({ schedule: '0 3 * * *', timeZone: 'Eu
     return;
   }
   try {
-    const { ev, issuedAt } = await client();
-    if (Date.now() - issuedAt >= REFRESH_AFTER_DAYS * DAY) {
-      await ev.refreshToken();
-      logger.info('easyVerein-Schlüssel erneuert');
-    }
+    await transferAll('nacht');
   } catch (e) {
-    await statusRef.set({ error: `Schlüssel-Erneuerung fehlgeschlagen: ${message(e)}` }, { merge: true });
+    await statusRef.set({ error: message(e), lastRun: { at: new Date().toISOString(), trigger: 'nacht', transferred: 0, failed: 0 } }, { merge: true });
     throw e;
   }
 });

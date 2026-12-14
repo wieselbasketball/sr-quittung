@@ -47,7 +47,7 @@ export function EasyVereinSection() {
       {connected && (
         <ul className="facts">
           {validUntil && <li>Schlüssel gültig bis {dateTime(validUntil)} – wird nachts automatisch erneuert</li>}
-          <li>Quittungen gehen erst nach deiner Freigabe an easyVerein{status?.lastRun ? ` · zuletzt ${dateTime(status.lastRun.at)}: ${status.lastRun.transferred} übertragen, ${status.lastRun.failed} Fehler` : ''}</li>
+          <li>Jede Quittung wird direkt nach dem Abschließen übertragen; Fehlgeschlagene nachts um 3 Uhr erneut{status?.lastRun ? ` · zuletzt ${dateTime(status.lastRun.at)}: ${status.lastRun.transferred} übertragen, ${status.lastRun.failed} Fehler` : ''}</li>
         </ul>
       )}
 
@@ -56,7 +56,7 @@ export function EasyVereinSection() {
         void run('connect', async () => {
           const r = await evConnect({ token: token.trim() });
           setToken('');
-          return `Verbunden – ${r.accounts} Buchungskonten gefunden. Jetzt unter „Teams“ die Konten zuordnen, Quittungen gehen erst raus, wenn du sie an der Quittung oder hier freigibst.`;
+          return `Verbunden – ${r.accounts} Buchungskonten gefunden. Jetzt unter „Teams“ die Konten zuordnen, dann „Jetzt übertragen“ für alles, was schon wartet.`;
         });
       }}>
         <label htmlFor="ev-token">{connected ? 'Neuen Schlüssel einfügen' : 'easyVerein-Schlüssel'}</label>
@@ -71,7 +71,7 @@ export function EasyVereinSection() {
             return r.failed.length
               ? `${r.transferred} übertragen, ${r.failed.length} mit Fehler – Grund steht an der Quittung.`
               : r.transferred ? `${r.transferred} Quittung(en) übertragen.` : 'Nichts offen – alles schon übertragen.';
-          })}>{busy === 'transfer' ? 'Überträgt …' : 'Alle offenen freigeben und übertragen'}</button>
+          })}>{busy === 'transfer' ? 'Überträgt …' : 'Jetzt übertragen'}</button>
           <button className="btn ghost" disabled={busy !== null} onClick={() => void run('reload', async () => {
             const r = await evReloadAccounts();
             return `${r.accounts} Buchungskonten geladen.`;

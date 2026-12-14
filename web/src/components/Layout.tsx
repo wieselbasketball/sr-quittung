@@ -62,5 +62,5 @@ export function GameCard({ game, action, onClick, meta }: {
 export function StatusPill({ r }: { r: Receipt }) {
   if (r.status === 'uebertragen') return <span className="pill ok">Übertragen</span>;
   if (r.status === 'fehler') return <span className="pill">Fehler</span>;
-  return <span className="pill wait">Zu prüfen</span>;
+  return <span className="pill wait">Wartet</span>;
 }
