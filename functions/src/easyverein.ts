@@ -32,7 +32,7 @@ export interface ExpenseItem {
   description?: string;
   unitPrice: number;
   /** Buchungskonto (billing-account id) */
-  billingAccount: number;
+  billingAccount?: number;
 }
 
 export class EasyVereinError extends Error {
@@ -142,7 +142,8 @@ export class EasyVereinClient {
       await this.request('POST', '/invoice-item', {
         relatedInvoice: id, quantity: 1, unitPrice: it.unitPrice, title: it.title,
         ...(it.description ? { description: it.description } : {}),
-        gross: true, taxRate: 0, billingAccount: it.billingAccount,
+        gross: true, taxRate: 0,
+        ...(it.billingAccount ? { billingAccount: it.billingAccount } : {}),
       });
     }
     const form = new FormData();

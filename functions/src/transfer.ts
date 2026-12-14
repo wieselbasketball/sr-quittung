@@ -40,12 +40,12 @@ export function invoiceDescription(r: Receipt & { teamName?: string }): string {
 }
 
 /** Eine Position je Schiri (Gebühr + Fahrt), auf das Buchungskonto der Mannschaft. */
-export function toItems(r: Receipt, kontoId: number): ExpenseItem[] {
+export function toItems(r: Receipt, kontoId?: number): ExpenseItem[] {
   return r.refs.map((x, i) => ({
     title: `SR ${i + 1}: ${x.name}`.slice(0, 200),
     description: `Spielleitung ${eur(x.gebuehr)} + Fahrt ${eur(x.fahrt)}${x.lizenz ? ` · Lizenz ${x.lizenz}` : ''}`,
     unitPrice: Math.round((x.gebuehr + x.fahrt) * 100) / 100,
-    billingAccount: kontoId,
+    ...(kontoId ? { billingAccount: kontoId } : {}),
   }));
 }
 
@@ -81,9 +81,6 @@ export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
   for (const r of pending) {
     try {
       const kontoId = settings[r.teamId]?.kontoId;
-      if (!kontoId) {
-        throw new Error(`Für ${teamNameOf(r)} ist kein easyVerein-Buchungskonto zugeordnet (Admin → Teams).`);
-      }
       const sigs = await d.getSignatures(r.nr);
       const pdf = await buildReceiptPdf(r, sigs, teamNameOf(r));
       const id = await d.ev.createExpenseWithPdf(

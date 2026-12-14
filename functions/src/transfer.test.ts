@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { EasyVereinError, type EasyVereinClient } from './easyverein.js';
 import { buildReceiptPdf } from './pdf.js';
-import { invoiceDescription, needsTransfer, runTransfer, toInvoice, type TransferDeps } from './transfer.js';
+import { invoiceDescription, needsTransfer, runTransfer, toInvoice, toItems, type TransferDeps } from './transfer.js';
 import type { Receipt } from './types.js';
 
 // 1x1 PNG
@@ -49,11 +49,11 @@ describe('Übertragung', () => {
     expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
   });
 
-  it('meldet fehlendes Buchungskonto als Fehler an der Quittung', async () => {
-    const { d, calls } = deps({ getTeamSettings: async () => ({}) });
+  it('überträgt auch ohne Buchungskonto (Positionen dann ohne Konto)', async () => {
+    const { d } = deps({ getTeamSettings: async () => ({}) });
     const r = await runTransfer(d);
-    expect(r.failed[0].error).toMatch(/kein easyVerein-Buchungskonto/);
-    expect(calls[0]).toMatch(/^error SRQ-4711/);
+    expect(r.failed).toHaveLength(0);
+    expect(toItems(receipt()).every((i) => !('billingAccount' in i))).toBe(true);
   });
 
   it('hört bei ungültigem Schlüssel auf', async () => {

@@ -38,7 +38,7 @@ export function AdminTeams() {
 
       <h2>Mannschaften</h2>
       {ev && !accounts.length && <p className="note">Die Buchungskonten kommen aus easyVerein. Erst unter „Zugänge“ → „easyVerein“ verbinden.</p>}
-      {accounts.length > 0 && <p className="note">{data.teams.filter((t) => !konten[t.id]?.kontoId).length} von {data.teams.length} Mannschaften haben noch kein Konto. Ohne Konto bleiben ihre Quittungen mit „Fehler“ liegen.</p>}
+      {accounts.length > 0 && <p className="note">{data.teams.filter((t) => !konten[t.id]?.kontoId).length} von {data.teams.length} Mannschaften haben noch kein Konto. Das ist optional – ohne Konto kommen die Belege trotzdem an, nur ohne Buchungskonto.</p>}
       <div className="card">
         {data.teams.map((t) => (
           <div className="team-row" key={t.id}>
