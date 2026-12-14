@@ -50,6 +50,18 @@ export function toInvoice(r: Receipt, kontoId: number): ExpenseInvoice {
   };
 }
 
+/** Felder, die nur der Server schreibt – Änderungen daran lösen keine Übertragung aus. */
+const SERVER_FIELDS = new Set(['status', 'fehler', 'ev']);
+
+/** Soll eine geschriebene Quittung (jetzt) übertragen werden? */
+export function needsTransfer(before: Receipt | undefined, after: Receipt | undefined): boolean {
+  if (!after || (after.status !== 'wartet' && after.status !== 'fehler')) return false;
+  if (!before) return true;
+  const strip = (r: Receipt) => JSON.stringify(Object.fromEntries(
+    Object.entries(r).filter(([k]) => !SERVER_FIELDS.has(k)).sort(([a], [b]) => a.localeCompare(b))));
+  return strip(before) !== strip(after);
+}
+
 /** Überträgt alle offenen Quittungen. Fehler einer Quittung halten die anderen nicht auf. */
 export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
   const [pending, settings] = await Promise.all([d.listPending(), d.getTeamSettings()]);

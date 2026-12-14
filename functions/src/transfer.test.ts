@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { EasyVereinError, type EasyVereinClient } from './easyverein.js';
 import { buildReceiptPdf } from './pdf.js';
-import { invoiceDescription, runTransfer, toInvoice, type TransferDeps } from './transfer.js';
+import { invoiceDescription, needsTransfer, runTransfer, toInvoice, type TransferDeps } from './transfer.js';
 import type { Receipt } from './types.js';
 
 // 1x1 PNG
@@ -77,5 +77,20 @@ describe('Übertragung', () => {
   it('erzeugt das PDF auch mit Sonderzeichen und ohne Unterschrift', async () => {
     const pdf = await buildReceiptPdf(receipt({ quittiertVon: 'Zoë 😀 Łukasz' }), {}, 'Herren 2');
     expect(pdf.length).toBeGreaterThan(1000);
+  });
+});
+
+describe('Sofort-Übertragung auslösen', () => {
+  it('bei neuer Quittung', () => expect(needsTransfer(undefined, receipt())).toBe(true));
+  it('bei Änderung durch Trainer, auch nach Fehler', () => {
+    expect(needsTransfer(receipt({ status: 'fehler', fehler: 'x' }), receipt({ status: 'fehler', fehler: 'x', total: 60 }))).toBe(true);
+  });
+  it('nicht, wenn nur der Server Status/Fehler/Beleg schreibt (keine Schleife)', () => {
+    expect(needsTransfer(receipt(), receipt({ status: 'fehler', fehler: 'kein Konto' }))).toBe(false);
+    expect(needsTransfer(receipt(), receipt({ ev: { invoiceId: 5 } }))).toBe(false);
+  });
+  it('nicht nach Übertragung oder Löschen', () => {
+    expect(needsTransfer(receipt(), receipt({ status: 'uebertragen' }))).toBe(false);
+    expect(needsTransfer(receipt(), undefined)).toBe(false);
   });
 });

@@ -11,7 +11,7 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Trainer | ✅ aus dem Control Panel der Website (`wiesel/v1/teams`), E-Mail ergänzt der Admin |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
 | Login (zwei zentrale Passwörter) + Firestore | ✅ Firebase-Projekt `wiesel-sr-quittung`, Regeln in `firestore.rules` |
-| easyVerein-Übertragung (Cloud Functions in `functions/`) | ✅ gebaut – jede Nacht 3 Uhr + „Jetzt übertragen“; Veröffentlichung siehe unten |
+| easyVerein-Übertragung (Cloud Functions in `functions/`) | ✅ gebaut – sofort nach dem Abschließen, nachts Nachholen + „Jetzt übertragen“; Veröffentlichung siehe unten |
 
 Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
 
@@ -74,7 +74,8 @@ Das Backend (Firestore) wird als zweite `DataStore`-Implementierung (`FirestoreS
 ## easyVerein-Anbindung (`functions/`)
 
 - `connectEasyverein`: Kassenwart fügt unter „Zugänge“ den Schlüssel ein; der Server prüft ihn, lädt die Buchungskonten und speichert ihn in `secrets/easyverein` (für Apps nicht lesbar).
-- `nightlyTransfer` (3 Uhr) und `transferNow`: alle Quittungen mit Status `wartet`/`fehler` → Ausgabenbeleg (Entwurf) mit Belegtext → Quittungs-PDF anhängen → Entwurf abschließen → Status `uebertragen`. Fehler stehen an der Quittung.
+- `transferOnSave`: sobald eine Quittung angelegt oder geändert wird (nicht bei reinen Status-Updates des Servers) → sofort übertragen.
+- `nightlyTransfer` (3 Uhr) und `transferNow`: alle liegengebliebenen Quittungen mit Status `wartet`/`fehler` → Ausgabenbeleg (Entwurf) mit Belegtext → Quittungs-PDF anhängen → Entwurf abschließen → Status `uebertragen`. Fehler stehen an der Quittung.
 - Schlüssel: 30 Tage gültig, ab Tag 15 erneuerbar – der Server erneuert nachts und wenn easyVerein `tokenRefreshNeeded` meldet.
 - Buchungskonto je Mannschaft: `config/teamSettings` (Admin → Teams).
 - Tests: `cd functions && npm test` (easyVerein wird nachgebildet).

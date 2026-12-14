@@ -38,7 +38,7 @@ export function EasyVereinSection() {
       {connected && (
         <ul className="facts">
           {validUntil && <li>Schlüssel gültig bis {dateTime(validUntil)} – wird nachts automatisch erneuert</li>}
-          <li>Übertragung jede Nacht um 3 Uhr{status?.lastRun ? ` · zuletzt ${dateTime(status.lastRun.at)}: ${status.lastRun.transferred} übertragen, ${status.lastRun.failed} Fehler` : ''}</li>
+          <li>Jede Quittung wird direkt nach dem Abschließen übertragen; Fehlgeschlagene nachts um 3 Uhr erneut{status?.lastRun ? ` · zuletzt ${dateTime(status.lastRun.at)}: ${status.lastRun.transferred} übertragen, ${status.lastRun.failed} Fehler` : ''}</li>
         </ul>
       )}
 
@@ -47,7 +47,7 @@ export function EasyVereinSection() {
         void run('connect', async () => {
           const r = await evConnect({ token: token.trim() });
           setToken('');
-          return `Verbunden – ${r.accounts} Buchungskonten gefunden. Jetzt unter „Teams“ die Konten zuordnen.`;
+          return `Verbunden – ${r.accounts} Buchungskonten gefunden. Jetzt unter „Teams“ die Konten zuordnen, dann „Jetzt übertragen“ für alles, was schon wartet.`;
         });
       }}>
         <label htmlFor="ev-token">{connected ? 'Neuen Schlüssel einfügen' : 'easyVerein-Schlüssel'}</label>

@@ -47,7 +47,7 @@ export function ReceiptView({ nr }: { nr: string }) {
             </div>
           ) : (
             <div className="status">Wartet auf easyVerein
-              <span>Wird in der Nacht als Beleg über {eur(r.total)} übertragen{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Bis dahin kann die Quittung noch geändert werden.</span>
+              <span>Wird gleich als Beleg über {eur(r.total)} an easyVerein übertragen{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Ist easyVerein noch nicht verbunden, wartet sie, bis es so weit ist.</span>
             </div>
           )}
 
