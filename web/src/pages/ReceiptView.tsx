@@ -42,7 +42,7 @@ export function ReceiptView({ nr }: { nr: string }) {
 
           {r.status === 'uebertragen' ? (
             <div className="status ok">✓ An easyVerein übertragen
-              <span>Ausgabenbeleg {r.nr}{r.ev?.at ? ` am ${dateTime(r.ev.at)}` : ''}{t.kategorie ? ` · ${t.kategorie}` : ''}</span>
+              <span>Erstattungsantrag {r.nr}{r.ev?.at ? ` am ${dateTime(r.ev.at)}` : ''}{t.kategorie ? ` · ${t.kategorie}` : ''} – wird dort vom Kassenwart geprüft und erstattet.</span>
             </div>
           ) : r.status === 'fehler' ? (
             <div className="status bad">Übertragung an easyVerein fehlgeschlagen
@@ -50,7 +50,7 @@ export function ReceiptView({ nr }: { nr: string }) {
             </div>
           ) : (
             <div className="status">Wartet auf easyVerein
-              <span>Wird gleich als Beleg über {eur(r.total)} an easyVerein übertragen{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Ist easyVerein noch nicht verbunden, wartet sie, bis es so weit ist.</span>
+              <span>Geht gleich als Erstattungsantrag über {eur(r.total)} an easyVerein{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Dort prüft der Kassenwart und erstattet.</span>
             </div>
           )}
 
