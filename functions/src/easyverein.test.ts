@@ -7,7 +7,7 @@ function fakeFetch(responses: Array<{ status?: number; body?: unknown; headers?:
   const fn = vi.fn(async (url: string, init: RequestInit) => {
     calls.push({ url, init });
     const r = responses.shift() ?? { status: 200, body: {} };
-    return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status ?? 200, headers: r.headers });
+    return new Response(r.body === undefined ? null : JSON.stringify(r.body), { status: r.status ?? 200, headers: r.headers });
   });
   return { fn: fn as unknown as typeof fetch, calls };
 }
@@ -48,19 +48,30 @@ describe('easyVerein-Client', () => {
     expect((f.calls[2].init.headers as Record<string, string>).Authorization).toBe('Bearer neu');
   });
 
-  it('legt Ausgabenbeleg als Entwurf an, hängt PDF an und schließt ab', async () => {
-    const f = fakeFetch([{ status: 201, body: { id: 99 } }, { body: {} }, { body: {} }]);
+  it('legt Ausgabenbeleg als Entwurf an, setzt Positionen mit Buchungskonto, hängt PDF an und schließt ab', async () => {
+    const f = fakeFetch([{ status: 201, body: { id: 99 } }, { status: 201, body: { id: 1 } }, { body: {} }, { body: {} }]);
     const created = vi.fn(async () => {});
     const id = await new EasyVereinClient('tok', async () => {}, f.fn).createExpenseWithPdf(
-      { invNumber: 'SRQ-1', totalPrice: 50, date: '2026-12-12', dateItHappend: '2026-12-12', receiver: 'Frank', description: 'x', selectionAcc: 7 },
+      { invNumber: 'SRQ-1', totalPrice: 50, date: '2026-12-12', dateItHappend: '2026-12-12', receiver: 'Frank', description: 'x', relatedAddress: 42 },
+      [{ title: 'SR 1: Max', unitPrice: 50, billingAccount: 7 }],
       new Uint8Array([37, 80, 68, 70]), 'SRQ-1.pdf', created);
     expect(id).toBe(99);
     expect(created).toHaveBeenCalledWith(99);
     expect(f.calls.map((c) => `${c.init.method} ${c.url.replace('https://easyverein.com/api/v2.0', '')}`))
-      .toEqual(['POST /invoice', 'PATCH /invoice/99', 'PATCH /invoice/99']);
-    expect(JSON.parse(f.calls[0].init.body as string)).toMatchObject({ kind: 'expense', isDraft: true, totalPrice: 50, selectionAcc: 7 });
-    expect((f.calls[1].init.body as FormData).get('path')).toBeInstanceOf(Blob);
-    expect(JSON.parse(f.calls[2].init.body as string)).toEqual({ isDraft: false });
+      .toEqual(['POST /invoice', 'POST /invoice-item', 'PATCH /invoice/99', 'PATCH /invoice/99']);
+    expect(JSON.parse(f.calls[0].init.body as string)).toMatchObject({ kind: 'expense', isDraft: true, gross: true, taxRate: 0, totalPrice: 50, relatedAddress: 42 });
+    expect(JSON.parse(f.calls[1].init.body as string)).toEqual({ relatedInvoice: 99, quantity: 1, unitPrice: 50, title: 'SR 1: Max', gross: true, taxRate: 0, billingAccount: 7 });
+    expect((f.calls[2].init.body as FormData).get('path')).toBeInstanceOf(Blob);
+    expect(JSON.parse(f.calls[3].init.body as string)).toEqual({ isDraft: false });
+  });
+
+  it('räumt bei einem alten Entwurf die Positionen ab und setzt sie neu', async () => {
+    const f = fakeFetch([{ body: {} }, { body: { results: [{ id: 5 }], next: null } }, { status: 204 }, { status: 201, body: { id: 6 } }, { body: {} }, { body: {} }]);
+    await new EasyVereinClient('tok', async () => {}, f.fn).createExpenseWithPdf(
+      { invNumber: 'SRQ-1', totalPrice: 50, date: '2026-12-12', dateItHappend: '2026-12-12', receiver: 'Frank', description: 'x' },
+      [{ title: 'SR 1: Max', unitPrice: 50, billingAccount: 7 }], new Uint8Array([1]), 'a.pdf', undefined, 99);
+    expect(f.calls.map((c) => `${c.init.method} ${c.url.replace('https://easyverein.com/api/v2.0', '').split('?')[0]}`))
+      .toEqual(['PATCH /invoice/99', 'GET /invoice-item', 'DELETE /invoice-item/5', 'POST /invoice-item', 'PATCH /invoice/99', 'PATCH /invoice/99']);
   });
 
   it('übersetzt 401 und 403 in verständliche Meldungen', async () => {

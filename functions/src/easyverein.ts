@@ -22,10 +22,17 @@ export interface ExpenseInvoice {
   /** Empfänger der Erstattung (Trainer) */
   receiver: string;
   description: string;
-  /** Buchungskonto (billing-account id) */
-  selectionAcc: number;
   /** Kontakt des Trainers (contact-details id), an den erstattet wird */
   relatedAddress?: number;
+}
+
+/** Rechnungsposition; das Buchungskonto hängt in easyVerein an der Position, nicht am Beleg. */
+export interface ExpenseItem {
+  title: string;
+  description?: string;
+  unitPrice: number;
+  /** Buchungskonto (billing-account id) */
+  billingAccount: number;
 }
 
 export class EasyVereinError extends Error {
@@ -112,17 +119,31 @@ export class EasyVereinClient {
       .filter((c) => c.name);
   }
 
-  /** Legt einen Ausgabenbeleg als Entwurf an, hängt das PDF an und schließt den Entwurf ab. */
-  async createExpenseWithPdf(inv: ExpenseInvoice, pdf: Uint8Array, filename: string,
+  /**
+   * Legt einen Ausgabenbeleg als Entwurf an, setzt die Positionen (mit Buchungskonto),
+   * hängt das PDF an und schließt den Entwurf ab.
+   * Beleg und Positionen: brutto, 0 % Steuer (Schiri-Gebühren sind Auslagen ohne Umsatzsteuer).
+   */
+  async createExpenseWithPdf(inv: ExpenseInvoice, items: ExpenseItem[], pdf: Uint8Array, filename: string,
     onCreated?: (id: number) => Promise<void>, existingId?: number): Promise<number> {
+    const head = { ...inv, kind: 'expense', gross: true, taxRate: 0 };
     let id = existingId;
     if (id) {
-      // Entwurf aus einem abgebrochenen Lauf: Daten auf den neuesten Stand bringen
-      await this.request('PATCH', `/invoice/${id}`, { ...inv, kind: 'expense' });
+      // Entwurf aus einem abgebrochenen Lauf: Kopf aktualisieren, alte Positionen entfernen
+      await this.request('PATCH', `/invoice/${id}`, head);
+      const old = await this.listAll<{ id: number }>(`/invoice-item?relatedInvoice=${id}&limit=100&query={id}`, 5);
+      for (const it of old) await this.request('DELETE', `/invoice-item/${it.id}`);
     } else {
-      const created = (await this.request('POST', '/invoice', { ...inv, kind: 'expense', isDraft: true, gross: true })) as { id: number };
+      const created = (await this.request('POST', '/invoice', { ...head, isDraft: true })) as { id: number };
       id = created.id;
       await onCreated?.(id);
+    }
+    for (const it of items) {
+      await this.request('POST', '/invoice-item', {
+        relatedInvoice: id, quantity: 1, unitPrice: it.unitPrice, title: it.title,
+        ...(it.description ? { description: it.description } : {}),
+        gross: true, taxRate: 0, billingAccount: it.billingAccount,
+      });
     }
     const form = new FormData();
     form.append('path', new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }), filename);

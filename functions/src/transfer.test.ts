@@ -39,8 +39,12 @@ describe('Übertragung', () => {
     const r = await runTransfer(d);
     expect(r.transferred).toEqual(['SRQ-4711']);
     expect(calls).toEqual(['done SRQ-4711 99']);
-    const [inv, pdf, name] = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(inv).toMatchObject({ invNumber: 'SRQ-4711', totalPrice: 50, selectionAcc: 7, receiver: 'Frank', dateItHappend: '2026-12-12' });
+    const [inv, items, pdf, name] = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(inv).toMatchObject({ invNumber: 'SRQ-4711', totalPrice: 50, receiver: 'Frank', dateItHappend: '2026-12-12' });
+    expect(items).toEqual([
+      { title: 'SR 1: Jürgen Groß', description: 'Spielleitung 25,00 € + Fahrt 0,00 € · Lizenz 123', unitPrice: 25, billingAccount: 7 },
+      { title: 'SR 2: Eva', description: 'Spielleitung 25,00 € + Fahrt 0,00 €', unitPrice: 25, billingAccount: 7 },
+    ]);
     expect(name).toBe('SRQ-4711.pdf');
     expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
   });
@@ -63,7 +67,7 @@ describe('Übertragung', () => {
   it('nutzt einen schon angelegten Entwurf weiter', async () => {
     const { d } = deps({ listPending: async () => [receipt({ status: 'fehler', ev: { invoiceId: 55 } })] });
     await runTransfer(d);
-    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][4]).toBe(55);
+    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][5]).toBe(55);
   });
 
   it('schreibt einen prüfbaren Belegtext', () => {
@@ -72,7 +76,7 @@ describe('Übertragung', () => {
     expect(t).toContain('1. SR: Jürgen Groß (Lizenz 123) – 25,00 € + Fahrt 0,00 €');
     expect(t).toContain('Erstattung an: Frank');
     expect(t).toContain('Abweichend vom Gebührensatz: Doppeleinsatz');
-    expect(toInvoice(receipt(), 7).date).toBe('2026-12-12');
+    expect(toInvoice(receipt()).date).toBe('2026-12-12');
   });
 
   it('erzeugt das PDF auch mit Sonderzeichen und ohne Unterschrift', async () => {

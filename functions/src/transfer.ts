@@ -1,4 +1,4 @@
-import type { EasyVereinClient, ExpenseInvoice } from './easyverein.js';
+import type { EasyVereinClient, ExpenseInvoice, ExpenseItem } from './easyverein.js';
 import { buildReceiptPdf } from './pdf.js';
 import type { Receipt, TeamSettings, TrainerContacts } from './types.js';
 
@@ -39,7 +39,17 @@ export function invoiceDescription(r: Receipt & { teamName?: string }): string {
   return lines.join('\n');
 }
 
-export function toInvoice(r: Receipt, kontoId: number, contact?: { id: number; name: string }): ExpenseInvoice {
+/** Eine Position je Schiri (Gebühr + Fahrt), auf das Buchungskonto der Mannschaft. */
+export function toItems(r: Receipt, kontoId: number): ExpenseItem[] {
+  return r.refs.map((x, i) => ({
+    title: `SR ${i + 1}: ${x.name}`.slice(0, 200),
+    description: `Spielleitung ${eur(x.gebuehr)} + Fahrt ${eur(x.fahrt)}${x.lizenz ? ` · Lizenz ${x.lizenz}` : ''}`,
+    unitPrice: Math.round((x.gebuehr + x.fahrt) * 100) / 100,
+    billingAccount: kontoId,
+  }));
+}
+
+export function toInvoice(r: Receipt, contact?: { id: number; name: string }): ExpenseInvoice {
   return {
     ...(contact ? { relatedAddress: contact.id } : {}),
     invNumber: r.nr,
@@ -48,7 +58,6 @@ export function toInvoice(r: Receipt, kontoId: number, contact?: { id: number; n
     dateItHappend: r.game.date,
     receiver: contact?.name ?? r.quittiertVon,
     description: invoiceDescription(r),
-    selectionAcc: kontoId,
   };
 }
 
@@ -78,7 +87,7 @@ export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
       const sigs = await d.getSignatures(r.nr);
       const pdf = await buildReceiptPdf(r, sigs, teamNameOf(r));
       const id = await d.ev.createExpenseWithPdf(
-        toInvoice(r, kontoId, r.quittiertVonId ? contacts[r.quittiertVonId] : undefined), pdf, `${r.nr}.pdf`,
+        toInvoice(r, r.quittiertVonId ? contacts[r.quittiertVonId] : undefined), toItems(r, kontoId), pdf, `${r.nr}.pdf`,
         (newId) => d.setInvoiceId(r.nr, newId),
         r.ev?.invoiceId,
       );
