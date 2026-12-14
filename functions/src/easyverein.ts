@@ -10,6 +10,7 @@
 export const EV_BASE = 'https://easyverein.com/api/v2.0';
 
 export interface BillingAccount { id: number; name: string; number: number | null }
+export interface EvContact { id: number; name: string }
 
 export interface ExpenseInvoice {
   invNumber: string;
@@ -23,6 +24,8 @@ export interface ExpenseInvoice {
   description: string;
   /** Buchungskonto (billing-account id) */
   selectionAcc: number;
+  /** Kontakt des Trainers (contact-details id), an den erstattet wird */
+  relatedAddress?: number;
 }
 
 export class EasyVereinError extends Error {
@@ -82,15 +85,31 @@ export class EasyVereinClient {
     }
   }
 
-  async listBillingAccounts(): Promise<BillingAccount[]> {
-    const out: BillingAccount[] = [];
-    let path: string | null = '/billing-account?limit=100&query={id,name,number}';
-    for (let page = 0; path && page < 20; page++) {
-      const r = (await this.request('GET', path)) as { results: BillingAccount[]; next: string | null };
-      out.push(...r.results.map((a) => ({ id: a.id, name: a.name, number: a.number ?? null })));
-      path = r.next ? r.next.replace(/^https?:\/\/[^/]+\/api\/v2\.0/, '') : null;
+  /** Alle Seiten einer Liste (max. 100 pro Seite) */
+  private async listAll<T>(path: string, maxPages = 50): Promise<T[]> {
+    const out: T[] = [];
+    let next: string | null = path;
+    for (let page = 0; next && page < maxPages; page++) {
+      const r = (await this.request('GET', next)) as { results: T[]; next: string | null };
+      out.push(...r.results);
+      next = r.next ? r.next.replace(/^https?:\/\/[^/]+\/api\/v2\.0/, '') : null;
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    return out;
+  }
+
+  async listBillingAccounts(): Promise<BillingAccount[]> {
+    const raw = await this.listAll<BillingAccount>('/billing-account?limit=100&query={id,name,number}');
+    return raw.map((a) => ({ id: a.id, name: a.name, number: a.number ?? null }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+
+  /** Kontakte, nur Name und ID (keine Adressen, Bank- oder Kontaktdaten). */
+  async listContacts(): Promise<EvContact[]> {
+    type Raw = { id: number; firstName?: string | null; familyName?: string | null; companyName?: string | null };
+    const raw = await this.listAll<Raw>('/contact-details?limit=100&query={id,firstName,familyName,companyName}');
+    return raw
+      .map((c) => ({ id: c.id, name: [c.firstName, c.familyName].filter(Boolean).join(' ').trim() || (c.companyName ?? '').trim() }))
+      .filter((c) => c.name);
   }
 
   /** Legt einen Ausgabenbeleg als Entwurf an, hängt das PDF an und schließt den Entwurf ab. */
@@ -119,4 +138,19 @@ export function describeError(status: number, body: string): string {
   if (status === 403) return `easyVerein verweigert den Zugriff – der Gruppe „SR-Quittung-App“ fehlt ein Recht. (${detail})`;
   if (status === 400) return `easyVerein lehnt die Daten ab: ${detail}`;
   return `easyVerein-Fehler ${status}: ${detail}`;
+}
+
+const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+
+/** Kontakte, deren Name alle Wörter der Suche enthält; exakte Treffer und Vornamen-Treffer zuerst. */
+export function matchContacts(contacts: EvContact[], query: string, limit = 8): EvContact[] {
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return contacts
+    .map((c) => ({ c, n: norm(c.name) }))
+    .filter(({ n }) => words.every((w) => n.includes(w)))
+    .map(({ c, n }) => ({ c, score: (n === words.join(' ') ? 0 : 2) + (n.startsWith(words[0]) ? 0 : 1) }))
+    .sort((a, b) => a.score - b.score || a.c.name.localeCompare(b.c.name, 'de'))
+    .slice(0, limit)
+    .map(({ c }) => c);
 }

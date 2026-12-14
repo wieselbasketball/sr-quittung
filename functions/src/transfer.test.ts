@@ -24,6 +24,7 @@ function deps(over: Partial<TransferDeps> & { ev?: Partial<EasyVereinClient> } =
     listPending: async () => [receipt()],
     getSignatures: async () => ({ 0: PNG, 1: PNG }),
     getTeamSettings: async () => ({ 313394: { kontoId: 7 } }),
+    getTrainerContacts: async () => ({ 'cp:frank': { id: 42, name: 'Frank Müller' } }),
     setInvoiceId: async (nr, id) => { calls.push(`id ${nr} ${id}`); },
     markDone: async (nr, id) => { calls.push(`done ${nr} ${id}`); },
     markError: async (nr, m) => { calls.push(`error ${nr} ${m}`); },
@@ -92,5 +93,20 @@ describe('Sofort-Übertragung auslösen', () => {
   it('nicht nach Übertragung oder Löschen', () => {
     expect(needsTransfer(receipt(), receipt({ status: 'uebertragen' }))).toBe(false);
     expect(needsTransfer(receipt(), undefined)).toBe(false);
+  });
+});
+
+describe('Verknüpfung mit dem Trainer-Kontakt', () => {
+  it('setzt Kontakt und Empfänger, wenn der Trainer verknüpft ist', async () => {
+    const { d } = deps({ listPending: async () => [receipt({ quittiertVonId: 'cp:frank' })] });
+    await runTransfer(d);
+    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ relatedAddress: 42, receiver: 'Frank Müller' });
+  });
+  it('überträgt ohne Verknüpfung mit dem Namen', async () => {
+    const { d } = deps({ listPending: async () => [receipt({ quittiertVonId: 'cp:lea' })] });
+    await runTransfer(d);
+    const inv = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(inv.relatedAddress).toBeUndefined();
+    expect(inv.receiver).toBe('Frank');
   });
 });

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { ACCOUNTS, auth, roleOf, type Role } from '../firebase';
-import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, User } from '../types';
+import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, TrainerContacts, User } from '../types';
 import { FirestoreStore } from './firestoreStore';
 import type { DataStore, TeamSettings } from './store';
 
@@ -33,7 +33,9 @@ interface AppDataValue {
   visibleTeamIds: string[];
   team(id: string): Team;
   saveFeeRules(rules: FeeRule[]): Promise<void>;
-  saveTeamsAndTrainers(settings: TeamSettings, manualTrainers: Trainer[]): Promise<void>;
+  /** Trainer-ID -> easyVerein-Kontakt (nur für Admin relevant) */
+  trainerContacts: TrainerContacts;
+  saveTeamsAndTrainers(settings: TeamSettings, manualTrainers: Trainer[], contacts: TrainerContacts): Promise<void>;
   saveReceipt(r: Receipt): Promise<void>;
   deleteReceipt(nr: string): Promise<void>;
   setReceiptStatus(nr: string, s: ExportStatus): Promise<void>;
@@ -61,6 +63,7 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   const [feeRules, setFeeRules] = useState<FeeRule[]>([]);
   const [settings, setSettings] = useState<TeamSettings>({});
   const [manualTrainers, setManualTrainers] = useState<Trainer[]>([]);
+  const [trainerContacts, setTrainerContacts] = useState<TrainerContacts>({});
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [trainerId, setTrainerId] = useState<string | null>(() => {
     try { return localStorage.getItem(TRAINER_KEY); } catch { return null; }
@@ -93,10 +96,11 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
     if (!role) { setDataReady(false); setReceipts([]); return; }
     let alive = true;
     setDataError(null);
-    Promise.all([store.getFeeRules(), store.getTeamSettings(), store.getManualTrainers(), store.getReceipts()])
-      .then(([f, s, mt, r]) => {
+    Promise.all([store.getFeeRules(), store.getTeamSettings(), store.getManualTrainers(), store.getReceipts(),
+      role === 'admin' ? store.getTrainerContacts() : Promise.resolve({} as TrainerContacts)])
+      .then(([f, s, mt, r, tc]) => {
         if (!alive) return;
-        setFeeRules(f); setSettings(s); setManualTrainers(mt); setReceipts(r); setDataReady(true);
+        setFeeRules(f); setSettings(s); setManualTrainers(mt); setReceipts(r); setTrainerContacts(tc); setDataReady(true);
       })
       .catch((e) => { if (alive) setDataError(msg(e)); });
     return () => { alive = false; };
@@ -141,11 +145,11 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
 
   const value: AppDataValue = {
     ready: authKnown && publicReady, loadError, spielplanStand: stand, cpError, role, dataReady, dataError,
-    feeRules, teams, trainers, games, receipts, user, signIn, chooseTrainer, logout, visibleTeamIds, team,
+    feeRules, teams, trainers, games, receipts, user, trainerContacts, signIn, chooseTrainer, logout, visibleTeamIds, team,
     async saveFeeRules(rules) { await store.saveFeeRules(rules); setFeeRules(rules); },
-    async saveTeamsAndTrainers(s, mt) {
-      await store.saveTeamSettings(s); await store.saveManualTrainers(mt);
-      setSettings(s); setManualTrainers(mt);
+    async saveTeamsAndTrainers(s, mt, tc) {
+      await store.saveTeamSettings(s); await store.saveManualTrainers(mt); await store.saveTrainerContacts(tc);
+      setSettings(s); setManualTrainers(mt); setTrainerContacts(tc);
     },
     async saveReceipt(r) { await store.saveReceipt(r); await reloadReceipts(); },
     async deleteReceipt(nr) { await store.deleteReceipt(nr); await reloadReceipts(); },

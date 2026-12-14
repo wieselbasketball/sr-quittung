@@ -66,6 +66,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
     await saveReceipt({
       nr, game, teamId: game.teamId, teamName: t.name, kategorie: t.kategorie, refs: active, grund: deviates ? grund : '', total,
       quittiertVon: existing?.quittiertVon ?? userName,
+      quittiertVonId: existing?.quittiertVonId ?? (user.kind === 'admin' ? 'admin' : user.trainer.id),
       quittiertAm: existing?.quittiertAm ?? now,
       ...(existing ? { geaendertVon: userName, geaendertAm: now } : {}),
       status: existing?.status ?? 'wartet',

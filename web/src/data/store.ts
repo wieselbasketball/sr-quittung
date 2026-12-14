@@ -1,4 +1,4 @@
-import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer } from '../types';
+import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, TrainerContacts } from '../types';
 import { FEE_CLASSES } from '../lib/fees';
 import { fromSpielplan, loadSpielplan } from '../lib/spielplan';
 import { loadCpTeams, trainersFromCp } from '../lib/cp';
@@ -32,6 +32,8 @@ export interface DataStore {
   getManualTrainers(): Promise<Trainer[]>;
   saveManualTrainers(trainers: Trainer[]): Promise<void>;
   /** E-Mail je Trainer-ID (auch für CP-Trainer) */
+  getTrainerContacts(): Promise<TrainerContacts>;
+  saveTrainerContacts(c: TrainerContacts): Promise<void>;
   getTrainerEmails(): Promise<Record<string, string>>;
   saveTrainerEmails(emails: Record<string, string>): Promise<void>;
   getReceipts(): Promise<Receipt[]>;
@@ -79,6 +81,8 @@ export class LocalStore implements DataStore {
   async saveFeeRules(rules: FeeRule[]) { write('fees', rules); }
   async getManualTrainers() { return read<Trainer[]>('manualTrainers', []); }
   async saveManualTrainers(trainers: Trainer[]) { write('manualTrainers', trainers); }
+  async getTrainerContacts() { return read<TrainerContacts>('trainerContacts', {}); }
+  async saveTrainerContacts(c: TrainerContacts) { write('trainerContacts', c); }
   async getTrainerEmails() { return read<Record<string, string>>('trainerEmails', {}); }
   async saveTrainerEmails(emails: Record<string, string>) { write('trainerEmails', emails); }
   async getReceipts() { return read<Receipt[]>('receipts', []); }

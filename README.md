@@ -78,6 +78,7 @@ Das Backend (Firestore) wird als zweite `DataStore`-Implementierung (`FirestoreS
 - `nightlyTransfer` (3 Uhr) und `transferNow`: alle liegengebliebenen Quittungen mit Status `wartet`/`fehler` → Ausgabenbeleg (Entwurf) mit Belegtext → Quittungs-PDF anhängen → Entwurf abschließen → Status `uebertragen`. Fehler stehen an der Quittung.
 - Schlüssel: 30 Tage gültig, ab Tag 15 erneuerbar – der Server erneuert nachts und wenn easyVerein `tokenRefreshNeeded` meldet.
 - Buchungskonto je Mannschaft: `config/teamSettings` (Admin → Teams).
+- Erstattungsempfänger: Trainer-ID → easyVerein-Kontakt in `config/trainerContacts` (Admin → Teams, Suche über `searchEasyvereinContacts`, liefert nur Name + ID). Der Beleg bekommt den Kontakt als `relatedAddress`; ohne Verknüpfung geht er mit dem Namen raus.
 - Tests: `cd functions && npm test` (easyVerein wird nachgebildet).
 
 ### Server veröffentlichen

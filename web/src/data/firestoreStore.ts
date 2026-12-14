@@ -3,7 +3,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { FEE_CLASSES } from '../lib/fees';
-import type { ExportStatus, FeeRule, Receipt, Trainer } from '../types';
+import type { ExportStatus, FeeRule, Receipt, Trainer, TrainerContacts } from '../types';
 import { sampleFeeRules } from './sample';
 import { LocalStore, type DataStore, type TeamSettings } from './store';
 
@@ -18,6 +18,7 @@ export const STORED_SIGNATURE = 'stored:signature';
  *   config/fees            { rules: FeeRule[] }
  *   config/teamSettings    { settings: TeamSettings }
  *   config/manualTrainers  { trainers: Trainer[] }
+ *   config/trainerContacts { map: Trainer-ID -> easyVerein-Kontakt }
  *   receipts/{nr}          Quittung ohne Unterschriften (refs[].signed: boolean)
  *   signatures/{nr}        { "0": dataUrl, "1": dataUrl }  – nur Admin darf lesen
  * Spielplan und Trainer aus dem CP bleiben öffentlich abgerufen (wie im LocalStore).
@@ -45,6 +46,8 @@ export class FirestoreStore implements DataStore {
   saveTeamSettings(s: TeamSettings) { return this.setConfig('teamSettings', 'settings', s); }
   getManualTrainers() { return this.getConfig<Trainer[]>('manualTrainers', 'trainers', []); }
   saveManualTrainers(t: Trainer[]) { return this.setConfig('manualTrainers', 'trainers', t); }
+  getTrainerContacts() { return this.getConfig<TrainerContacts>('trainerContacts', 'map', {}); }
+  saveTrainerContacts(c: TrainerContacts) { return this.setConfig('trainerContacts', 'map', c); }
   // E-Mails werden mit dem zentralen Passwort nicht mehr gebraucht
   async getTrainerEmails() { return {}; }
   async saveTrainerEmails() { /* nicht mehr verwendet */ }

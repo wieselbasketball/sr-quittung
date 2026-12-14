@@ -4,6 +4,8 @@ import { Header } from '../components/Layout';
 import type { Trainer } from '../types';
 import type { TeamSettings } from '../data/store';
 import { accountLabel, useEvStatus } from '../lib/easyverein';
+import { ContactPicker } from '../components/ContactPicker';
+import type { TrainerContacts } from '../types';
 
 export function AdminTeams() {
   const data = useAppData();
@@ -13,6 +15,10 @@ export function AdminTeams() {
   const [konten, setKonten] = useState<TeamSettings>(
     () => Object.fromEntries(data.teams.map((t) => [t.id, { kategorie: t.kategorie, kontoId: t.kontoId }])));
   const [manual, setManual] = useState<Trainer[]>(() => structuredClone(data.trainers.filter((t) => t.source === 'manuell')));
+  const [contacts, setContacts] = useState<TrainerContacts>(() => ({ ...data.trainerContacts }));
+  const setContact = (id: string, c?: { id: number; name: string }) =>
+    setContacts((p) => { const n = { ...p }; if (c) n[id] = c; else delete n[id]; return n; });
+  const evOn = Boolean(ev?.connected);
   const [msg, setMsg] = useState('');
 
   const setTrainer = (i: number, patch: Partial<Trainer>) => setManual((p) => p.map((t, j) => (j === i ? { ...t, ...patch } : t)));
@@ -22,7 +28,7 @@ export function AdminTeams() {
   const save = async () => {
     if (manual.some((t) => !t.name.trim())) return setMsg('Jeder zusätzliche Trainer braucht einen Namen.');
     const settings: TeamSettings = Object.fromEntries(Object.entries(konten).filter(([, k]) => k.kontoId));
-    await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })));
+    await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })), contacts);
     setMsg('Gespeichert.');
   };
 
@@ -62,14 +68,18 @@ export function AdminTeams() {
       ) : (
         <p className="note">
           {cpTrainers.length} Trainer. Namen und Mannschaften änderst du im Control Panel der Website.
+          {evOn && ` ${cpTrainers.filter((t) => !contacts[t.id]).length} noch ohne easyVerein-Kontakt – ihre Belege gehen nur mit Namen raus.`}
         </p>
       )}
       {cpTrainers.length > 0 && (
         <div className="card">
           {cpTrainers.map((t) => (
-            <div className="line" key={t.id}>
-              <b>{t.name}</b>
-              <span className="meta">{t.teamIds.map((id) => data.team(id).name).join(', ')}</span>
+            <div className="team-row" key={t.id}>
+              <div>
+                <b>{t.name}</b>
+                <div className="meta">{t.teamIds.map((id) => data.team(id).name).join(', ')}</div>
+              </div>
+              <ContactPicker trainerName={t.name} value={contacts[t.id]} enabled={evOn} onChange={(c) => setContact(t.id, c)} />
             </div>
           ))}
         </div>
@@ -85,6 +95,8 @@ export function AdminTeams() {
               <input id={`tn${i}`} value={tr.name} onChange={(e) => setTrainer(i, { name: e.target.value })} />
             </div>
           </div>
+          <span className="label">easyVerein-Kontakt (Erstattung)</span>
+          <ContactPicker trainerName={tr.name} value={contacts[tr.id]} enabled={evOn} onChange={(c) => setContact(tr.id, c)} />
           <details open={tr.teamIds.length === 0}>
             <summary>Sieht Heimspiele von: {tr.teamIds.map((id) => data.team(id).name).join(', ') || 'noch keiner Mannschaft'}</summary>
             <div className="checks">

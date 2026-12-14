@@ -1,6 +1,6 @@
 import type { EasyVereinClient, ExpenseInvoice } from './easyverein.js';
 import { buildReceiptPdf } from './pdf.js';
-import type { Receipt, TeamSettings } from './types.js';
+import type { Receipt, TeamSettings, TrainerContacts } from './types.js';
 
 export interface TransferDeps {
   ev: EasyVereinClient;
@@ -8,6 +8,7 @@ export interface TransferDeps {
   listPending(): Promise<Receipt[]>;
   getSignatures(nr: string): Promise<Record<string, string>>;
   getTeamSettings(): Promise<TeamSettings>;
+  getTrainerContacts(): Promise<TrainerContacts>;
   setInvoiceId(nr: string, invoiceId: number): Promise<void>;
   markDone(nr: string, invoiceId: number): Promise<void>;
   markError(nr: string, message: string): Promise<void>;
@@ -38,13 +39,14 @@ export function invoiceDescription(r: Receipt & { teamName?: string }): string {
   return lines.join('\n');
 }
 
-export function toInvoice(r: Receipt, kontoId: number): ExpenseInvoice {
+export function toInvoice(r: Receipt, kontoId: number, contact?: { id: number; name: string }): ExpenseInvoice {
   return {
+    ...(contact ? { relatedAddress: contact.id } : {}),
     invNumber: r.nr,
     totalPrice: r.total,
     date: r.quittiertAm.slice(0, 10),
     dateItHappend: r.game.date,
-    receiver: r.quittiertVon,
+    receiver: contact?.name ?? r.quittiertVon,
     description: invoiceDescription(r),
     selectionAcc: kontoId,
   };
@@ -64,7 +66,7 @@ export function needsTransfer(before: Receipt | undefined, after: Receipt | unde
 
 /** Überträgt alle offenen Quittungen. Fehler einer Quittung halten die anderen nicht auf. */
 export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
-  const [pending, settings] = await Promise.all([d.listPending(), d.getTeamSettings()]);
+  const [pending, settings, contacts] = await Promise.all([d.listPending(), d.getTeamSettings(), d.getTrainerContacts()]);
   const result: TransferResult = { transferred: [], failed: [] };
 
   for (const r of pending) {
@@ -76,7 +78,7 @@ export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
       const sigs = await d.getSignatures(r.nr);
       const pdf = await buildReceiptPdf(r, sigs, teamNameOf(r));
       const id = await d.ev.createExpenseWithPdf(
-        toInvoice(r, kontoId), pdf, `${r.nr}.pdf`,
+        toInvoice(r, kontoId, r.quittiertVonId ? contacts[r.quittiertVonId] : undefined), pdf, `${r.nr}.pdf`,
         (newId) => d.setInvoiceId(r.nr, newId),
         r.ev?.invoiceId,
       );

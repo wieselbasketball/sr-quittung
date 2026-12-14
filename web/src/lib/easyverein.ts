@@ -11,6 +11,7 @@ export const evReady = call<void, { ready: boolean }>('easyvereinReady');
 export const evConnect = call<{ token: string }, { accounts: number }>('connectEasyverein');
 export const evReloadAccounts = call<void, { accounts: number }>('reloadEasyvereinAccounts');
 export const evDisconnect = call<void, { ok: boolean }>('disconnectEasyverein');
+export const evSearchContacts = call<{ query: string }, { contacts: { id: number; name: string }[] }>('searchEasyvereinContacts');
 export const evTransferNow = call<void, { transferred: number; failed: { nr: string; error: string }[] }>('transferNow');
 
 export interface EvAccount { id: number; name: string; number: number | null }

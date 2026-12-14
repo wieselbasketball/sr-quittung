@@ -29,6 +29,8 @@ export interface Receipt {
   grund: string;
   total: number;
   quittiertVon: string;
+  /** ID des Trainers (CP/Vertretung), 'admin' für den Kassenwart */
+  quittiertVonId?: string;
   quittiertAm: string;
   geaendertVon?: string;
   geaendertAm?: string;
@@ -39,3 +41,6 @@ export interface Receipt {
 
 /** config/teamSettings.settings */
 export type TeamSettings = Record<string, { kategorie?: string; kontoId?: number; teamName?: string }>;
+
+/** config/trainerContacts.map: Trainer-ID -> easyVerein-Kontakt */
+export type TrainerContacts = Record<string, { id: number; name: string }>;

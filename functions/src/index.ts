@@ -5,9 +5,9 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions';
-import { EasyVereinClient, EasyVereinError } from './easyverein.js';
+import { EasyVereinClient, EasyVereinError, matchContacts, type EvContact } from './easyverein.js';
 import { needsTransfer, runTransfer, type TransferResult } from './transfer.js';
-import type { Receipt, TeamSettings } from './types.js';
+import type { Receipt, TeamSettings, TrainerContacts } from './types.js';
 
 initializeApp();
 const db = getFirestore();
@@ -71,6 +71,9 @@ async function transferAll(trigger: 'sofort' | 'nacht' | 'manuell', onlyNr?: str
     async getTeamSettings() {
       return ((await db.doc('config/teamSettings').get()).data()?.settings ?? {}) as TeamSettings;
     },
+    async getTrainerContacts() {
+      return ((await db.doc('config/trainerContacts').get()).data()?.map ?? {}) as TrainerContacts;
+    },
     async setInvoiceId(nr, invoiceId) {
       await receipts.doc(nr).update({ ev: { invoiceId } });
     },
@@ -126,6 +129,25 @@ export const reloadEasyvereinAccounts = onCall(async (req) => {
     const accounts = await ev.listBillingAccounts();
     await statusRef.set({ accounts, error: null }, { merge: true });
     return { accounts: accounts.length };
+  } catch (e) {
+    throw new HttpsError('failed-precondition', message(e));
+  }
+});
+
+// Kontakte nur kurz im Speicher halten (nicht in Firestore), damit die Suche schnell bleibt
+let contactCache: { at: number; list: EvContact[] } | null = null;
+
+/** Kassenwart sucht den easyVerein-Kontakt eines Trainers (liefert nur Name + ID). */
+export const searchEasyvereinContacts = onCall(async (req) => {
+  requireAdmin(req);
+  const query = String((req.data as { query?: unknown })?.query ?? '').trim().slice(0, 100);
+  if (!query) return { contacts: [] };
+  try {
+    if (!contactCache || Date.now() - contactCache.at > 5 * 60_000) {
+      const { ev } = await client();
+      contactCache = { at: Date.now(), list: await ev.listContacts() };
+    }
+    return { contacts: matchContacts(contactCache.list, query) };
   } catch (e) {
     throw new HttpsError('failed-precondition', message(e));
   }

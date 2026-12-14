@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EasyVereinClient } from './easyverein.js';
+import { EasyVereinClient, matchContacts } from './easyverein.js';
 
 type Call = { url: string; init: RequestInit };
 function fakeFetch(responses: Array<{ status?: number; body?: unknown; headers?: Record<string, string> }>) {
@@ -68,5 +68,20 @@ describe('easyVerein-Client', () => {
     await expect(new EasyVereinClient('tok', async () => {}, f.fn).listBillingAccounts()).rejects.toMatchObject({ status: 401, message: expect.stringMatching(/Schlüssel ungültig/) });
     const g = fakeFetch([{ status: 403, body: { detail: 'no' } }]);
     await expect(new EasyVereinClient('tok', async () => {}, g.fn).listBillingAccounts()).rejects.toThrow(/fehlt ein Recht/);
+  });
+});
+
+describe('Kontakte', () => {
+  it('liest nur Name und ID', async () => {
+    const f = fakeFetch([{ body: { results: [{ id: 1, firstName: 'Frank', familyName: 'Müller' }, { id: 2, companyName: 'Halle GmbH' }, { id: 3 }], next: null } }]);
+    const c = await new EasyVereinClient('tok', async () => {}, f.fn).listContacts();
+    expect(c).toEqual([{ id: 1, name: 'Frank Müller' }, { id: 2, name: 'Halle GmbH' }]);
+    expect(f.calls[0].url).toContain('query={id,firstName,familyName,companyName}');
+  });
+  it('findet per Vorname, ohne Akzente, Vornamen-Treffer zuerst', () => {
+    const all = [{ id: 1, name: 'Anna Frank' }, { id: 2, name: 'Frank Müller' }, { id: 3, name: 'Zoë Groß' }];
+    expect(matchContacts(all, 'frank').map((c) => c.id)).toEqual([2, 1]);
+    expect(matchContacts(all, 'zoe gross').map((c) => c.id)).toEqual([3]);
+    expect(matchContacts(all, '')).toEqual([]);
   });
 });

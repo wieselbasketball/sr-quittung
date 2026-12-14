@@ -79,6 +79,8 @@ export interface Receipt {
   grund: string;
   total: number;
   quittiertVon: string;
+  /** ID des Trainers (CP/Vertretung) bzw. 'admin' – für die Verknüpfung mit seinem easyVerein-Kontakt */
+  quittiertVonId?: string;
   quittiertAm: string; // ISO
   geaendertVon?: string;
   geaendertAm?: string; // ISO
@@ -90,3 +92,6 @@ export interface Receipt {
   /** easyVerein-Beleg (setzt der Server) */
   ev?: { invoiceId: number; at?: string };
 }
+
+/** Trainer-ID -> easyVerein-Kontakt, an den erstattet wird */
+export type TrainerContacts = Record<string, { id: number; name: string }>;
