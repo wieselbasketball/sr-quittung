@@ -40,3 +40,17 @@ export function evError(e: unknown): string {
   const m = (e as { message?: string })?.message ?? String(e);
   return m.replace(/^(FirebaseError: )?/, '');
 }
+
+/** Live-Übertragungsstatus einer Quittung, damit „Wartet“ ohne Neuladen umspringt. */
+export function useLiveReceiptStatus(nr: string): { status?: string; fehler?: string; ev?: { at?: string } } | null {
+  const [s, setS] = useState<{ status?: string; fehler?: string; ev?: { at?: string } } | null>(null);
+  useEffect(() => {
+    try {
+      return onSnapshot(doc(db, 'receipts', nr), (snap) => {
+        const d = snap.data();
+        setS(d ? { status: d.status, fehler: d.fehler, ev: d.ev } : null);
+      }, () => setS(null));
+    } catch { return undefined; }
+  }, [nr]);
+  return s;
+}

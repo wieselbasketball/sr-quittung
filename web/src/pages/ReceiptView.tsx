@@ -2,10 +2,13 @@ import { useAppData } from '../data/AppData';
 import { dateTime, eur, longDate } from '../lib/format';
 import { canDelete, canEdit, canSeeSignatures } from '../lib/receipt';
 import { go } from '../lib/router';
+import { useLiveReceiptStatus } from '../lib/easyverein';
 
 export function ReceiptView({ nr }: { nr: string }) {
   const { receipts, visibleTeamIds, team, user, deleteReceipt } = useAppData();
-  const r = receipts.find((x) => x.nr === nr && visibleTeamIds.includes(x.teamId));
+  const live = useLiveReceiptStatus(nr);
+  const found = receipts.find((x) => x.nr === nr && visibleTeamIds.includes(x.teamId));
+  const r = found && live?.status ? { ...found, ...live } as typeof found : found;
   if (!r) return <main className="app"><p className="empty">Quittung nicht gefunden.</p></main>;
   const t = team(r.teamId);
 
