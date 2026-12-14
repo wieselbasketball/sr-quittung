@@ -10,13 +10,22 @@ const DAY = 86_400_000;
  */
 export function EasyVereinSection() {
   const [ready, setReady] = useState<'pruefen' | 'ja' | 'nein'>('pruefen');
+  const [readyErr, setReadyErr] = useState('');
   const status = useEvStatus();
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => { evReady().then(() => setReady('ja'), () => setReady('nein')); }, []);
-  if (ready !== 'ja') return null;
+  useEffect(() => { evReady().then(() => setReady('ja'), (e) => { setReadyErr(evError(e)); setReady('nein'); }); }, []);
+  if (ready === 'pruefen') return null;
+  if (ready === 'nein') {
+    return (
+      <section className="card" aria-labelledby="ev-h">
+        <b id="ev-h">easyVerein</b>
+        <p className="err" role="alert">Server nicht erreichbar: {readyErr}</p>
+      </section>
+    );
+  }
 
   const run = async (label: string, fn: () => Promise<string>) => {
     setBusy(label); setMsg(null);

@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase-admin/app';
+// Stand: 2026-12-14 – erneut ausgerollt, damit die Aufruf-Freigabe gesetzt wird.
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
