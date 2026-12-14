@@ -27,7 +27,6 @@
   - Begründung: Erstattung geht an den genannten Trainer, pro Spiel nur eine Quittung, nur echte Heimspiele, Abweichungen markiert – Missbrauch bringt niemandem etwas. Schutzbedarf vor allem Datenschutz der Schiri-Daten.
 - **Zugriffsregeln: Firestore Security Rules.** Trainer-Konto: Quittungen anlegen und ändern (bis zur Übertragung an easyVerein), nicht löschen, Unterschriften nicht lesen. Admin-Konto: alles.
 - **Quittung ändern:** Lizenz-Nr. und Grund frei korrigierbar. Ändern sich Name oder Betrag eines Schiris, fällt seine Unterschrift weg und er muss neu unterschreiben (es bleibt eine Quittung pro Spiel). Nach der Übertragung an easyVerein ändert nur noch der Admin.
-- **Freigabe:** Quittungen gehen nicht automatisch an easyVerein. Der Kassenwart prüft sie in der App und gibt sie frei (einzeln an der Quittung oder alle offenen unter Zugänge). Buchungskonto je Team ist optional.
 - **Serverlogik: Cloud Functions** für easyVerein (Beleg anlegen, Token-Erneuerung). API-Schlüssel nur in Secret Manager. Hinweis: Cloud Functions brauchen den Blaze-Tarif (nutzungsbasiert, bei Vereinsgröße voraussichtlich im Freikontingent).
 - **Oberfläche:** bestehende App in `web/`; `LocalStore` wird durch einen `FirestoreStore` mit derselben `DataStore`-Schnittstelle ersetzt. Hosting: GitHub Pages oder Firebase Hosting.
 
