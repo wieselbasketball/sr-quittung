@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest';
+import { PDFDocument } from 'pdf-lib';
+import { EasyVereinError, type EasyVereinClient } from './easyverein.js';
+import { buildReceiptPdf } from './pdf.js';
+import { invoiceDescription, runTransfer, toInvoice, type TransferDeps } from './transfer.js';
+import type { Receipt } from './types.js';
+
+// 1x1 PNG
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+const receipt = (p: Partial<Receipt> = {}): Receipt => ({
+  nr: 'SRQ-4711', teamId: '313394', kategorie: '', grund: '', total: 50, status: 'wartet',
+  quittiertVon: 'Frank', quittiertAm: '2026-12-12T13:05:00.000Z',
+  game: { id: '4711', teamId: '313394', date: '2026-12-12', time: '14:00', liga: 'Herren Landesliga A', spielNr: 12,
+    home: 'Weddinger Wiesel 2', away: 'TuS Lichterfelde 4', halle: 'Sporthalle Wiesenstraße' },
+  refs: [{ name: 'Jürgen Groß', lizenz: '123', gebuehr: 25, fahrt: 0, signed: true }, { name: 'Eva', lizenz: '', gebuehr: 25, fahrt: 0, signed: true }],
+  ...p,
+});
+
+function deps(over: Partial<TransferDeps> & { ev?: Partial<EasyVereinClient> } = {}) {
+  const calls: string[] = [];
+  const d: TransferDeps = {
+    ev: { createExpenseWithPdf: vi.fn(async () => 99) } as unknown as EasyVereinClient,
+    listPending: async () => [receipt()],
+    getSignatures: async () => ({ 0: PNG, 1: PNG }),
+    getTeamSettings: async () => ({ 313394: { kontoId: 7 } }),
+    setInvoiceId: async (nr, id) => { calls.push(`id ${nr} ${id}`); },
+    markDone: async (nr, id) => { calls.push(`done ${nr} ${id}`); },
+    markError: async (nr, m) => { calls.push(`error ${nr} ${m}`); },
+    ...over,
+  } as TransferDeps;
+  return { d, calls };
+}
+
+describe('Übertragung', () => {
+  it('überträgt offene Quittungen mit Buchungskonto der Mannschaft', async () => {
+    const { d, calls } = deps();
+    const r = await runTransfer(d);
+    expect(r.transferred).toEqual(['SRQ-4711']);
+    expect(calls).toEqual(['done SRQ-4711 99']);
+    const [inv, pdf, name] = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(inv).toMatchObject({ invNumber: 'SRQ-4711', totalPrice: 50, selectionAcc: 7, receiver: 'Frank', dateItHappend: '2026-12-12' });
+    expect(name).toBe('SRQ-4711.pdf');
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
+  });
+
+  it('meldet fehlendes Buchungskonto als Fehler an der Quittung', async () => {
+    const { d, calls } = deps({ getTeamSettings: async () => ({}) });
+    const r = await runTransfer(d);
+    expect(r.failed[0].error).toMatch(/kein easyVerein-Buchungskonto/);
+    expect(calls[0]).toMatch(/^error SRQ-4711/);
+  });
+
+  it('hört bei ungültigem Schlüssel auf', async () => {
+    const ev = { createExpenseWithPdf: vi.fn(async () => { throw new EasyVereinError('Schlüssel ungültig', 401); }) };
+    const { d } = deps({ ev: ev as unknown as EasyVereinClient, listPending: async () => [receipt(), receipt({ nr: 'SRQ-2' })] });
+    const r = await runTransfer(d);
+    expect(r.failed).toHaveLength(1);
+    expect(ev.createExpenseWithPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it('nutzt einen schon angelegten Entwurf weiter', async () => {
+    const { d } = deps({ listPending: async () => [receipt({ status: 'fehler', ev: { invoiceId: 55 } })] });
+    await runTransfer(d);
+    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][4]).toBe(55);
+  });
+
+  it('schreibt einen prüfbaren Belegtext', () => {
+    const t = invoiceDescription({ ...receipt({ grund: 'Doppeleinsatz' }), teamName: 'Herren 2' } as Receipt);
+    expect(t).toContain('Schiedsrichterkosten Herren 2 · Spiel-Nr. 12');
+    expect(t).toContain('1. SR: Jürgen Groß (Lizenz 123) – 25,00 € + Fahrt 0,00 €');
+    expect(t).toContain('Erstattung an: Frank');
+    expect(t).toContain('Abweichend vom Gebührensatz: Doppeleinsatz');
+    expect(toInvoice(receipt(), 7).date).toBe('2026-12-12');
+  });
+
+  it('erzeugt das PDF auch mit Sonderzeichen und ohne Unterschrift', async () => {
+    const pdf = await buildReceiptPdf(receipt({ quittiertVon: 'Zoë 😀 Łukasz' }), {}, 'Herren 2');
+    expect(pdf.length).toBeGreaterThan(1000);
+  });
+});

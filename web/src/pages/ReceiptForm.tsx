@@ -64,7 +64,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
     const nr = existing?.nr ?? `SRQ-${game.id}`;
     const now = new Date().toISOString();
     await saveReceipt({
-      nr, game, teamId: game.teamId, kategorie: t.kategorie, refs: active, grund: deviates ? grund : '', total,
+      nr, game, teamId: game.teamId, teamName: t.name, kategorie: t.kategorie, refs: active, grund: deviates ? grund : '', total,
       quittiertVon: existing?.quittiertVon ?? userName,
       quittiertAm: existing?.quittiertAm ?? now,
       ...(existing ? { geaendertVon: userName, geaendertAm: now } : {}),
@@ -150,7 +150,7 @@ export function ReceiptForm({ gameId, editNr }: { gameId?: string; editNr?: stri
           )}
 
           <div className="total"><span>Gesamt bar bezahlt</span><b>{eur(total)}</b></div>
-          <p className="note">Wird gebucht auf: {t.kategorie || 'keine Kategorie hinterlegt'} · Erstattung an {existing?.quittiertVon ?? userName}</p>
+          <p className="note">Buchungskonto: {t.kategorie || 'noch keins zugeordnet'} · Erstattung an {existing?.quittiertVon ?? userName}</p>
           {errors.length > 0 && <p className="err" role="alert">{errors.join(' · ')}</p>}
           <button className="btn" disabled={saving} onClick={submit}>
             {existing ? (resignNeeded ? 'Mit neuer Unterschrift speichern' : 'Änderungen speichern') : 'Quittung abschließen'}

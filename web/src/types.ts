@@ -26,8 +26,10 @@ export interface Team {
   name: string;
   /** Ligen der laufenden Saison (aus dem Spielplan) */
   ligen: string[];
-  /** easyVerein-Buchungskategorie, auf die SR-Kosten gebucht werden */
+  /** Name des easyVerein-Buchungskontos, auf das SR-Kosten gebucht werden ('' = noch keins) */
   kategorie: string;
+  /** ID des easyVerein-Buchungskontos */
+  kontoId?: number;
 }
 
 export interface Trainer {
@@ -81,4 +83,10 @@ export interface Receipt {
   geaendertVon?: string;
   geaendertAm?: string; // ISO
   status: ExportStatus;
+  /** Anzeigename der Mannschaft zum Zeitpunkt der Quittung (für Belegtext/PDF) */
+  teamName?: string;
+  /** Grund, wenn die Übertragung an easyVerein fehlgeschlagen ist (setzt der Server) */
+  fehler?: string;
+  /** easyVerein-Beleg (setzt der Server) */
+  ev?: { invoiceId: number; at?: string };
 }

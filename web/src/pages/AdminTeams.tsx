@@ -3,12 +3,15 @@ import { useAppData } from '../data/AppData';
 import { Header } from '../components/Layout';
 import type { Trainer } from '../types';
 import type { TeamSettings } from '../data/store';
+import { accountLabel, useEvStatus } from '../lib/easyverein';
 
 export function AdminTeams() {
   const data = useAppData();
   const cpTrainers = data.trainers.filter((t) => t.source === 'cp');
-  const [kategorien, setKategorien] = useState<Record<string, string>>(
-    () => Object.fromEntries(data.teams.map((t) => [t.id, t.kategorie])));
+  const ev = useEvStatus();
+  const accounts = ev?.accounts ?? [];
+  const [konten, setKonten] = useState<TeamSettings>(
+    () => Object.fromEntries(data.teams.map((t) => [t.id, { kategorie: t.kategorie, kontoId: t.kontoId }])));
   const [manual, setManual] = useState<Trainer[]>(() => structuredClone(data.trainers.filter((t) => t.source === 'manuell')));
   const [msg, setMsg] = useState('');
 
@@ -18,16 +21,18 @@ export function AdminTeams() {
 
   const save = async () => {
     if (manual.some((t) => !t.name.trim())) return setMsg('Jeder zusätzliche Trainer braucht einen Namen.');
-    const settings: TeamSettings = Object.fromEntries(Object.entries(kategorien).map(([id, k]) => [id, { kategorie: k.trim() }]));
+    const settings: TeamSettings = Object.fromEntries(Object.entries(konten).filter(([, k]) => k.kontoId));
     await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })));
     setMsg('Gespeichert.');
   };
 
   return (
     <main className="app">
-      <Header title="Teams & Trainer" note="Mannschaften und Trainer kommen automatisch aus dem Control Panel der Website und dem Spielplan. Hier ergänzt du nur die easyVerein-Kategorie und Vertretungen." />
+      <Header title="Teams & Trainer" note="Mannschaften und Trainer kommen automatisch aus dem Control Panel der Website und dem Spielplan. Hier ordnest du jeder Mannschaft ein easyVerein-Buchungskonto zu und ergänzt Vertretungen." />
 
       <h2>Mannschaften</h2>
+      {ev && !accounts.length && <p className="note">Die Buchungskonten kommen aus easyVerein. Erst unter „Zugänge“ → „easyVerein“ verbinden.</p>}
+      {accounts.length > 0 && <p className="note">{data.teams.filter((t) => !konten[t.id]?.kontoId).length} von {data.teams.length} Mannschaften haben noch kein Konto. Ohne Konto bleiben ihre Quittungen mit „Fehler“ liegen.</p>}
       <div className="card">
         {data.teams.map((t) => (
           <div className="team-row" key={t.id}>
@@ -37,8 +42,15 @@ export function AdminTeams() {
               <div className="meta">Trainer: {data.trainers.filter((x) => x.teamIds.includes(t.id)).map((x) => x.name).join(', ') || '–'}</div>
             </div>
             <div>
-              <label htmlFor={`kat-${t.id}`}>easyVerein-Kategorie</label>
-              <input id={`kat-${t.id}`} value={kategorien[t.id] ?? ''} onChange={(e) => setKategorien((p) => ({ ...p, [t.id]: e.target.value }))} />
+              <label htmlFor={`kat-${t.id}`}>easyVerein-Buchungskonto</label>
+              <select id={`kat-${t.id}`} value={konten[t.id]?.kontoId ?? ''} disabled={!accounts.length}
+                onChange={(e) => {
+                  const a = accounts.find((x) => x.id === Number(e.target.value));
+                  setKonten((p) => ({ ...p, [t.id]: a ? { kontoId: a.id, kategorie: accountLabel(a) } : {} }));
+                }}>
+                <option value="">{accounts.length ? '– Konto wählen –' : (konten[t.id]?.kategorie || '– erst easyVerein verbinden –')}</option>
+                {accounts.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
+              </select>
             </div>
           </div>
         ))}

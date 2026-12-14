@@ -1,0 +1,72 @@
+import { describe, expect, it, vi } from 'vitest';
+import { EasyVereinClient } from './easyverein.js';
+
+type Call = { url: string; init: RequestInit };
+function fakeFetch(responses: Array<{ status?: number; body?: unknown; headers?: Record<string, string> }>) {
+  const calls: Call[] = [];
+  const fn = vi.fn(async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const r = responses.shift() ?? { status: 200, body: {} };
+    return new Response(r.body === undefined ? '' : JSON.stringify(r.body), { status: r.status ?? 200, headers: r.headers });
+  });
+  return { fn: fn as unknown as typeof fetch, calls };
+}
+
+describe('easyVerein-Client', () => {
+  it('schickt den Schlüssel als Bearer und liest Buchungskonten seitenweise', async () => {
+    const f = fakeFetch([
+      { body: { results: [{ id: 2, name: 'SR-Kosten Jugend', number: 4711 }], next: 'https://easyverein.com/api/v2.0/billing-account?page=2' } },
+      { body: { results: [{ id: 1, name: 'SR-Kosten Herren', number: 4710 }], next: null } },
+    ]);
+    const ev = new EasyVereinClient('tok', async () => {}, f.fn);
+    const acc = await ev.listBillingAccounts();
+    expect(acc.map((a) => a.name)).toEqual(['SR-Kosten Herren', 'SR-Kosten Jugend']);
+    expect((f.calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+    expect(f.calls[1].url).toBe('https://easyverein.com/api/v2.0/billing-account?page=2');
+  });
+
+  it('wartet bei 429 und versucht es erneut', async () => {
+    const f = fakeFetch([{ status: 429, headers: { 'Retry-After': '1' } }, { body: { results: [], next: null } }]);
+    const sleep = vi.fn(async () => {});
+    await new EasyVereinClient('tok', async () => {}, f.fn, sleep).listBillingAccounts();
+    expect(sleep).toHaveBeenCalledWith(1000);
+    expect(f.calls).toHaveLength(2);
+  });
+
+  it('erneuert den Schlüssel, wenn easyVerein es verlangt, und nutzt ihn danach', async () => {
+    const f = fakeFetch([
+      { body: { results: [], next: null }, headers: { tokenRefreshNeeded: 'True' } },
+      { body: { Bearer: 'neu' } },
+      { body: { results: [], next: null } },
+    ]);
+    const saved: string[] = [];
+    const ev = new EasyVereinClient('alt', async (t) => { saved.push(t); }, f.fn);
+    await ev.listBillingAccounts();
+    await ev.listBillingAccounts();
+    expect(f.calls[1].url).toBe('https://easyverein.com/api/v2.0/refresh-token');
+    expect(saved).toEqual(['neu']);
+    expect((f.calls[2].init.headers as Record<string, string>).Authorization).toBe('Bearer neu');
+  });
+
+  it('legt Ausgabenbeleg als Entwurf an, hängt PDF an und schließt ab', async () => {
+    const f = fakeFetch([{ status: 201, body: { id: 99 } }, { body: {} }, { body: {} }]);
+    const created = vi.fn(async () => {});
+    const id = await new EasyVereinClient('tok', async () => {}, f.fn).createExpenseWithPdf(
+      { invNumber: 'SRQ-1', totalPrice: 50, date: '2026-12-12', dateItHappend: '2026-12-12', receiver: 'Frank', description: 'x', selectionAcc: 7 },
+      new Uint8Array([37, 80, 68, 70]), 'SRQ-1.pdf', created);
+    expect(id).toBe(99);
+    expect(created).toHaveBeenCalledWith(99);
+    expect(f.calls.map((c) => `${c.init.method} ${c.url.replace('https://easyverein.com/api/v2.0', '')}`))
+      .toEqual(['POST /invoice', 'PATCH /invoice/99', 'PATCH /invoice/99']);
+    expect(JSON.parse(f.calls[0].init.body as string)).toMatchObject({ kind: 'expense', isDraft: true, totalPrice: 50, selectionAcc: 7 });
+    expect((f.calls[1].init.body as FormData).get('path')).toBeInstanceOf(Blob);
+    expect(JSON.parse(f.calls[2].init.body as string)).toEqual({ isDraft: false });
+  });
+
+  it('übersetzt 401 und 403 in verständliche Meldungen', async () => {
+    const f = fakeFetch([{ status: 401, body: { detail: 'x' } }]);
+    await expect(new EasyVereinClient('tok', async () => {}, f.fn).listBillingAccounts()).rejects.toMatchObject({ status: 401, message: expect.stringMatching(/Schlüssel ungültig/) });
+    const g = fakeFetch([{ status: 403, body: { detail: 'no' } }]);
+    await expect(new EasyVereinClient('tok', async () => {}, g.fn).listBillingAccounts()).rejects.toThrow(/fehlt ein Recht/);
+  });
+});

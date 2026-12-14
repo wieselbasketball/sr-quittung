@@ -15,7 +15,7 @@ export interface Spielplan {
 }
 
 /** Vereinseinstellungen je Mannschaft (Team-ID -> Einstellungen) */
-export type TeamSettings = Record<string, { kategorie: string }>;
+export type TeamSettings = Record<string, { kategorie?: string; kontoId?: number }>;
 
 /**
  * Alles, was die Oberfläche an Daten braucht.

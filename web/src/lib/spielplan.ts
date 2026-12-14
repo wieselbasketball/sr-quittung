@@ -65,7 +65,7 @@ export function fromSpielplan(datei: SpielplanDatei): { teams: Team[]; games: Ga
     let t = teams.get(id);
     if (!t) {
       const name = s.cpName?.trim() || teamName(s);
-      t = { id, name, ligen: [], kategorie: `SR-Kosten ${name}` };
+      t = { id, name, ligen: [], kategorie: '' };
       teams.set(id, t);
     }
     if (s.liga && !t.ligen.includes(s.liga)) t.ligen.push(s.liga);

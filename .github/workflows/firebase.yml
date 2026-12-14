@@ -1,0 +1,41 @@
+name: Firebase (Server + Regeln)
+
+# Veröffentlicht die easyVerein-Anbindung (Cloud Functions) und die Firestore-Regeln.
+# Einmalig nötig: Repo-Secret FIREBASE_SERVICE_ACCOUNT = JSON-Schlüssel eines Dienstkontos
+# mit Deploy-Rechten (siehe README → „Server veröffentlichen“).
+
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/firebase.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        working-directory: functions
+      - run: npm test
+        working-directory: functions
+      - name: Kein Dienstkonto hinterlegt
+        if: env.SA == ''
+        run: echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT fehlt – Server und Regeln werden nicht veröffentlicht."
+      - name: Veröffentlichen
+        if: env.SA != ''
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@15 deploy --only functions,firestore:rules --project wiesel-sr-quittung --non-interactive --force

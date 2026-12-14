@@ -4,7 +4,7 @@ import { canDelete, canEdit, canSeeSignatures } from '../lib/receipt';
 import { go } from '../lib/router';
 
 export function ReceiptView({ nr }: { nr: string }) {
-  const { receipts, visibleTeamIds, team, user, setReceiptStatus, deleteReceipt } = useAppData();
+  const { receipts, visibleTeamIds, team, user, deleteReceipt } = useAppData();
   const r = receipts.find((x) => x.nr === nr && visibleTeamIds.includes(x.teamId));
   if (!r) return <main className="app"><p className="empty">Quittung nicht gefunden.</p></main>;
   const t = team(r.teamId);
@@ -38,10 +38,16 @@ export function ReceiptView({ nr }: { nr: string }) {
           </p>
 
           {r.status === 'uebertragen' ? (
-            <div className="status ok">✓ An easyVerein übertragen<span>Ausgabenbeleg {r.nr} · {r.kategorie}</span></div>
+            <div className="status ok">✓ An easyVerein übertragen
+              <span>Ausgabenbeleg {r.nr}{r.ev?.at ? ` am ${dateTime(r.ev.at)}` : ''}{t.kategorie ? ` · ${t.kategorie}` : ''}</span>
+            </div>
+          ) : r.status === 'fehler' ? (
+            <div className="status bad">Übertragung an easyVerein fehlgeschlagen
+              <span>{r.fehler || 'Unbekannter Fehler.'} Wird in der nächsten Nacht erneut versucht{user?.kind === 'admin' ? ' – oder unter „Zugänge“ sofort' : ''}.</span>
+            </div>
           ) : (
             <div className="status">Wartet auf easyVerein
-              <span>Die Anbindung ist noch nicht eingerichtet. Der Beleg über {eur(r.total)} wird auf „{r.kategorie}“ gebucht, sobald sie steht.</span>
+              <span>Wird in der Nacht als Beleg über {eur(r.total)} übertragen{t.kategorie ? ` (Buchungskonto ${t.kategorie})` : ''}. Bis dahin kann die Quittung noch geändert werden.</span>
             </div>
           )}
 
@@ -50,9 +56,6 @@ export function ReceiptView({ nr }: { nr: string }) {
           )}
           {user?.kind === 'trainer' && r.status === 'uebertragen' && (
             <p className="note">Schon an easyVerein übertragen. Änderungen nur noch über den Kassenwart.</p>
-          )}
-          {user?.kind === 'admin' && r.status !== 'uebertragen' && (
-            <button className="btn" onClick={() => setReceiptStatus(r.nr, 'uebertragen')}>Als übertragen markieren</button>
           )}
           {canDelete(user) && (
             <button className="btn ghost" onClick={async () => { await deleteReceipt(r.nr); go({ name: 'quittungen' }); }}>

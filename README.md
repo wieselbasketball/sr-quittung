@@ -11,7 +11,7 @@ Digitale Schiedsrichter-Quittungen für Heimspiele: Der Trainer wählt sein Heim
 | Trainer | ✅ aus dem Control Panel der Website (`wiesel/v1/teams`), E-Mail ergänzt der Admin |
 | easyVerein-Anbindung | ⏳ offen – API-Schlüssel / Tarif klären |
 | Login (zwei zentrale Passwörter) + Firestore | ✅ Firebase-Projekt `wiesel-sr-quittung`, Regeln in `firestore.rules` |
-| easyVerein (Cloud Functions) | ⏳ offen |
+| easyVerein-Übertragung (Cloud Functions in `functions/`) | ✅ gebaut – jede Nacht 3 Uhr + „Jetzt übertragen“; Veröffentlichung siehe unten |
 
 Anforderungen und Plan: [docs/anforderungen.md](docs/anforderungen.md)
 
@@ -70,3 +70,22 @@ Das Backend (Firestore) wird als zweite `DataStore`-Implementierung (`FirestoreS
 - Trainer sehen nur Heimspiele ihrer Mannschaften. Der Admin sieht alles, pflegt Gebühren und easyVerein-Kategorien und sieht als Einziger die Unterschriften.
 - Quittungen ändern: Lizenz-Nr./Grund frei; Name oder Betrag geändert → neue Unterschrift nötig. Nach Übertragung an easyVerein nur noch Admin. Löschen nur Admin.
 - Name und Unterschrift sind je Schiri Pflicht.
+
+## easyVerein-Anbindung (`functions/`)
+
+- `connectEasyverein`: Kassenwart fügt unter „Zugänge“ den Schlüssel ein; der Server prüft ihn, lädt die Buchungskonten und speichert ihn in `secrets/easyverein` (für Apps nicht lesbar).
+- `nightlyTransfer` (3 Uhr) und `transferNow`: alle Quittungen mit Status `wartet`/`fehler` → Ausgabenbeleg (Entwurf) mit Belegtext → Quittungs-PDF anhängen → Entwurf abschließen → Status `uebertragen`. Fehler stehen an der Quittung.
+- Schlüssel: 30 Tage gültig, ab Tag 15 erneuerbar – der Server erneuert nachts und wenn easyVerein `tokenRefreshNeeded` meldet.
+- Buchungskonto je Mannschaft: `config/teamSettings` (Admin → Teams).
+- Tests: `cd functions && npm test` (easyVerein wird nachgebildet).
+
+### Server veröffentlichen
+
+Automatisch per GitHub Action `.github/workflows/firebase.yml` bei Änderungen an `functions/`, `firestore.rules` oder `firebase.json` (auch von Hand startbar). Einmalig:
+
+1. Google Cloud Console → Projekt `wiesel-sr-quittung` → IAM → Dienstkonten → „Dienstkonto erstellen“, Name `github-deploy`, Rolle **Bearbeiter (Editor)**.
+2. Beim Dienstkonto → Schlüssel → „Schlüssel hinzufügen“ → JSON → Datei wird heruntergeladen.
+3. GitHub → Repo → Settings → Secrets and variables → Actions → „New repository secret“: Name `FIREBASE_SERVICE_ACCOUNT`, Inhalt = komplette JSON-Datei. Datei danach löschen.
+4. Actions → „Firebase (Server + Regeln)“ → „Run workflow“.
+
+Ab dann werden auch die Firestore-Regeln automatisch eingespielt.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Header } from '../components/Layout';
+import { EasyVereinSection } from '../components/EasyVereinSection';
 import { changeAdminPassword, changeTrainerPassword, checkNewPassword, MIN_PASSWORD_LENGTH, passwordError } from '../lib/accounts';
 
 function PasswordForm({ id, title, note, currentLabel, onChange }: {
@@ -52,7 +53,8 @@ function PasswordForm({ id, title, note, currentLabel, onChange }: {
 export function AdminAccounts() {
   return (
     <main className="app">
-      <Header title="Zugänge" note={`Zwei Passwörter für die App. Neue Passwörter brauchen mindestens ${MIN_PASSWORD_LENGTH} Zeichen.`} />
+      <Header title="Zugänge" note={`Verbindung zu easyVerein und die zwei Passwörter der App. Neue Passwörter brauchen mindestens ${MIN_PASSWORD_LENGTH} Zeichen.`} />
+      <EasyVereinSection />
       <PasswordForm
         id="trainer"
         title="Trainer-Passwort"

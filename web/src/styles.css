@@ -83,6 +83,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .line span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .status { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--warn); color: var(--warn); font-weight: 700; margin-top: 12px; font-size: 15px; }
 .status.ok { border-color: var(--ok); color: var(--ok); }
+.status.bad { border-color: var(--acc); color: var(--acc); }
 .status span { font-weight: 400; display: block; font-size: 13px; }
 
 .btn { display: block; width: 100%; min-height: 50px; font: inherit; font-weight: 800; border: 0; border-radius: 12px; background: var(--acc); color: var(--acc-ink); margin-top: 16px; cursor: pointer; }
@@ -94,6 +95,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .portal { display: block; margin: 20px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font-weight: 700; text-decoration: none; min-height: 44px; }
 .portal:hover { border-color: var(--acc); }
 .rhead-link { display: inline-block; margin-top: 6px; color: var(--acc-ink); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.facts { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--mute); }
 .err { color: var(--acc); font-size: 14px; margin-top: 8px; }
 .back { font: inherit; background: none; border: 0; color: var(--acc); font-weight: 700; padding: calc(8px + env(safe-area-inset-top)) 0 8px; min-height: 44px; cursor: pointer; }
 

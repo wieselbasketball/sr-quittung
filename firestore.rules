@@ -31,6 +31,13 @@ service cloud.firestore {
             && request.resource.data.quittiertVon == resource.data.quittiertVon);
     }
 
+    // Status der easyVerein-Anbindung (schreibt nur der Server)
+    match /status/{id} {
+      allow read: if isAdmin();
+    }
+
+    // secrets/* (easyVerein-Schlüssel): keine Regel = kein Zugriff für Apps, nur der Server
+
     // Unterschriften (personenbezogen): nur Admin liest; Trainer schreiben sie mit der Quittung
     match /signatures/{nr} {
       allow read, delete: if isAdmin();

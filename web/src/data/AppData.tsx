@@ -103,7 +103,7 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   }, [role, store]);
 
   const teams = useMemo(
-    () => planTeams.map((t) => ({ ...t, kategorie: settings[t.id]?.kategorie ?? t.kategorie })),
+    () => planTeams.map((t) => ({ ...t, kategorie: settings[t.id]?.kategorie ?? '', kontoId: settings[t.id]?.kontoId })),
     [planTeams, settings],
   );
   const trainers = useMemo(() => [...cpTrainers, ...manualTrainers], [cpTrainers, manualTrainers]);
