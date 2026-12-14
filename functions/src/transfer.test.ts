@@ -10,7 +10,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 const receipt = (p: Partial<Receipt> = {}): Receipt => ({
   nr: 'SRQ-4711', teamId: '313394', kategorie: '', grund: '', total: 50, status: 'wartet',
-  quittiertVon: 'Frank', quittiertAm: '2026-12-12T13:05:00.000Z',
+  quittiertVon: 'Frank', quittiertVonId: 'cp:frank', quittiertAm: '2026-12-12T13:05:00.000Z',
   game: { id: '4711', teamId: '313394', date: '2026-12-12', time: '14:00', liga: 'Herren Landesliga A', spielNr: 12,
     home: 'Weddinger Wiesel 2', away: 'TuS Lichterfelde 4', halle: 'Sporthalle Wiesenstraße' },
   refs: [{ name: 'Jürgen Groß', lizenz: '123', gebuehr: 25, fahrt: 0, signed: true }, { name: 'Eva', lizenz: '', gebuehr: 25, fahrt: 0, signed: true }],
@@ -20,7 +20,7 @@ const receipt = (p: Partial<Receipt> = {}): Receipt => ({
 function deps(over: Partial<TransferDeps> & { ev?: Partial<EasyVereinClient> } = {}) {
   const calls: string[] = [];
   const d: TransferDeps = {
-    ev: { createExpenseWithPdf: vi.fn(async () => 99) } as unknown as EasyVereinClient,
+    ev: { createExpenseWithPdf: vi.fn(async () => 99), findMemberId: vi.fn(async () => 777) } as unknown as EasyVereinClient,
     listPending: async () => [receipt()],
     getSignatures: async () => ({ 0: PNG, 1: PNG }),
     getTeamSettings: async () => ({ 313394: { kontoId: 7 } }),
@@ -40,7 +40,7 @@ describe('Übertragung', () => {
     expect(r.transferred).toEqual(['SRQ-4711']);
     expect(calls).toEqual(['done SRQ-4711 99']);
     const [inv, items, pdf, name] = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(inv).toMatchObject({ invNumber: 'SRQ-4711', totalPrice: 50, receiver: 'Frank', dateItHappend: '2026-12-12' });
+    expect(inv).toMatchObject({ invNumber: 'SRQ-4711', totalPrice: 50, receiver: 'Frank Müller', dateItHappend: '2026-12-12' });
     expect(items).toEqual([
       { title: 'SR 1: Jürgen Groß', description: 'Spielleitung 25,00 € + Fahrt 0,00 € · Lizenz 123', unitPrice: 25, billingAccount: 7 },
       { title: 'SR 2: Eva', description: 'Spielleitung 25,00 € + Fahrt 0,00 €', unitPrice: 25, billingAccount: 7 },
@@ -57,7 +57,7 @@ describe('Übertragung', () => {
   });
 
   it('hört bei ungültigem Schlüssel auf', async () => {
-    const ev = { createExpenseWithPdf: vi.fn(async () => { throw new EasyVereinError('Schlüssel ungültig', 401); }) };
+    const ev = { findMemberId: vi.fn(async () => 777), createExpenseWithPdf: vi.fn(async () => { throw new EasyVereinError('Schlüssel ungültig', 401); }) };
     const { d } = deps({ ev: ev as unknown as EasyVereinClient, listPending: async () => [receipt(), receipt({ nr: 'SRQ-2' })] });
     const r = await runTransfer(d);
     expect(r.failed).toHaveLength(1);
@@ -104,13 +104,11 @@ describe('Verknüpfung mit dem Trainer-Kontakt', () => {
   it('setzt Kontakt und Empfänger, wenn der Trainer verknüpft ist', async () => {
     const { d } = deps({ listPending: async () => [receipt({ quittiertVonId: 'cp:frank' })] });
     await runTransfer(d);
-    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ relatedAddress: 42, receiver: 'Frank Müller' });
+    expect((d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({ relatedAddress: 42, payedFromUser: 777, receiver: 'Frank Müller' });
   });
-  it('überträgt ohne Verknüpfung mit dem Namen', async () => {
+  it('meldet fehlende Verknüpfung als Fehler an der Quittung', async () => {
     const { d } = deps({ listPending: async () => [receipt({ quittiertVonId: 'cp:lea' })] });
-    await runTransfer(d);
-    const inv = (d.ev.createExpenseWithPdf as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    expect(inv.relatedAddress).toBeUndefined();
-    expect(inv.receiver).toBe('Frank');
+    const r = await runTransfer(d);
+    expect(r.failed[0].error).toMatch(/keinem easyVerein-Kontakt zugeordnet/);
   });
 });

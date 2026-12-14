@@ -49,9 +49,10 @@ export function toItems(r: Receipt, kontoId?: number): ExpenseItem[] {
   }));
 }
 
-export function toInvoice(r: Receipt, contact?: { id: number; name: string }): ExpenseInvoice {
+export function toInvoice(r: Receipt, contact?: { id: number; name: string }, memberId?: number): ExpenseInvoice {
   return {
     ...(contact ? { relatedAddress: contact.id } : {}),
+    ...(memberId ? { payedFromUser: memberId } : {}),
     invNumber: r.nr,
     totalPrice: r.total,
     date: r.quittiertAm.slice(0, 10),
@@ -83,8 +84,17 @@ export async function runTransfer(d: TransferDeps): Promise<TransferResult> {
       const kontoId = settings[r.teamId]?.kontoId;
       const sigs = await d.getSignatures(r.nr);
       const pdf = await buildReceiptPdf(r, sigs, teamNameOf(r));
+      // Erstattungsantrag braucht das Mitglied, das ausgelegt hat
+      const contact = r.quittiertVonId ? contacts[r.quittiertVonId] : undefined;
+      if (!contact) {
+        throw new Error(`${r.quittiertVon} ist noch keinem easyVerein-Kontakt zugeordnet (Admin → Teams, beim Trainer). Danach erneut übertragen.`);
+      }
+      const memberId = await d.ev.findMemberId(contact.id);
+      if (!memberId) {
+        throw new Error(`${contact.name} ist in easyVerein kein Mitglied – Erstattungsanträge gehen nur an Mitglieder.`);
+      }
       const id = await d.ev.createExpenseWithPdf(
-        toInvoice(r, r.quittiertVonId ? contacts[r.quittiertVonId] : undefined), toItems(r, kontoId), pdf, `${r.nr}.pdf`,
+        toInvoice(r, contact, memberId), toItems(r, kontoId), pdf, `${r.nr}.pdf`,
         (newId) => d.setInvoiceId(r.nr, newId),
         r.ev?.invoiceId,
       );

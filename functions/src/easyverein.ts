@@ -24,6 +24,8 @@ export interface ExpenseInvoice {
   description: string;
   /** Kontakt des Trainers (contact-details id), an den erstattet wird */
   relatedAddress?: number;
+  /** Mitglied, das ausgelegt hat – Pflicht für Erstattungsanträge (isRequest) */
+  payedFromUser?: number;
 }
 
 /** Rechnungsposition; das Buchungskonto hängt in easyVerein an der Position, nicht am Beleg. */
@@ -108,6 +110,12 @@ export class EasyVereinClient {
     const raw = await this.listAll<BillingAccount>('/billing-account?limit=100&query={id,name,number}');
     return raw.map((a) => ({ id: a.id, name: a.name, number: a.number ?? null }))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+
+  /** Mitglieds-ID zu einem Kontakt (nur die ID wird abgefragt). */
+  async findMemberId(contactId: number): Promise<number | null> {
+    const r = (await this.request('GET', `/member?contactDetails=${contactId}&limit=5&query={id}`)) as { results?: { id: number }[] };
+    return r.results?.[0]?.id ?? null;
   }
 
   /** Kontakte, nur Name und ID (keine Adressen, Bank- oder Kontaktdaten). */
