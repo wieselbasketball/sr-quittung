@@ -126,7 +126,8 @@ export class EasyVereinClient {
    */
   async createExpenseWithPdf(inv: ExpenseInvoice, items: ExpenseItem[], pdf: Uint8Array, filename: string,
     onCreated?: (id: number) => Promise<void>, existingId?: number): Promise<number> {
-    const head = { ...inv, kind: 'expense', gross: true, taxRate: 0 };
+    // isRequest: landet in easyVerein als Erstattungsantrag (zu prüfen), der Kassenwart genehmigt dort.
+    const head = { ...inv, kind: 'expense', gross: true, taxRate: 0, isRequest: true };
     let id = existingId;
     if (id) {
       // Entwurf aus einem abgebrochenen Lauf: Kopf aktualisieren, alte Positionen entfernen

@@ -59,7 +59,7 @@ describe('easyVerein-Client', () => {
     expect(created).toHaveBeenCalledWith(99);
     expect(f.calls.map((c) => `${c.init.method} ${c.url.replace('https://easyverein.com/api/v2.0', '')}`))
       .toEqual(['POST /invoice', 'POST /invoice-item', 'PATCH /invoice/99', 'PATCH /invoice/99']);
-    expect(JSON.parse(f.calls[0].init.body as string)).toMatchObject({ kind: 'expense', isDraft: true, gross: true, taxRate: 0, totalPrice: 50, relatedAddress: 42 });
+    expect(JSON.parse(f.calls[0].init.body as string)).toMatchObject({ kind: 'expense', isDraft: true, gross: true, taxRate: 0, isRequest: true, totalPrice: 50, relatedAddress: 42 });
     expect(JSON.parse(f.calls[1].init.body as string)).toEqual({ relatedInvoice: 99, quantity: 1, unitPrice: 50, title: 'SR 1: Max', gross: true, taxRate: 0, billingAccount: 7 });
     expect((f.calls[2].init.body as FormData).get('path')).toBeInstanceOf(Blob);
     expect(JSON.parse(f.calls[3].init.body as string)).toEqual({ isDraft: false });
