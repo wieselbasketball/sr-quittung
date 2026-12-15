@@ -29,20 +29,20 @@ export const ACCOUNTS = {
   admin: 'spielbetrieb@weddinger-wiesel.de',
 } as const;
 
-/**
- * Bisherige Adressen. Übergangsweise gelten sie weiter, bis die neuen Konten in Firebase
- * angelegt sind; danach hier, in firestore.rules und in functions/src/index.ts entfernen.
- */
-export const LEGACY_ACCOUNTS = {
-  trainer: 'trainer@weddinger-wiesel.de',
-  admin: 'kassenwart@weddinger-wiesel.de',
-} as const;
-
 export type Role = keyof typeof ACCOUNTS;
+
+/**
+ * Bisherige Adressen, die übergangsweise weiter gelten. Nach dem Test des neuen Admin-Kontos
+ * hier, in firestore.rules und in functions/src/index.ts entfernen.
+ */
+export const LEGACY_ACCOUNTS: Record<Role, string[]> = {
+  trainer: [],
+  admin: ['kassenwart@weddinger-wiesel.de'],
+};
 
 /** Alle Adressen einer Rolle, die aktuelle zuerst. */
 export function emailsFor(r: Role): string[] {
-  return [ACCOUNTS[r], LEGACY_ACCOUNTS[r]];
+  return [ACCOUNTS[r], ...LEGACY_ACCOUNTS[r]];
 }
 
 export function roleOf(email: string | null | undefined): Role | null {
