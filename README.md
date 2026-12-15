@@ -36,7 +36,7 @@ npm run build      # statischer Build nach web/dist
 
 Mannschaften und Heimspiele kommen aus `https://spielplan.wieselplus.de/data/spiele.json` (anderer Pfad über `VITE_SPIELPLAN_URL`), Trainer je Team aus `https://weddinger-wiesel.de/wp-json/wiesel/v1/teams?aktiv=1` (`VITE_CP_TEAMS_URL`). Gebühren werden je Gebührenklasse vorgeschlagen; die Klasse ergibt sich aus dem Liganamen (`web/src/lib/fees.ts`).
 
-Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@weddinger-wiesel.de` / `kassenwart@weddinger-wiesel.de`), Trainer wählen danach ihren Namen. Daten liegen in Firestore (`web/src/data/firestoreStore.ts`):
+Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `basketball@weddinger-wiesel.de` für Trainer / `spielbetrieb@weddinger-wiesel.de` für den Admin; übergangsweise gelten auch die bisherigen `trainer@`/`kassenwart@`), Trainer wählen danach ihren Namen. Daten liegen in Firestore (`web/src/data/firestoreStore.ts`):
 
 - `config/fees`, `config/teamSettings`, `config/manualTrainers` – Admin-Pflege
 - `receipts/{nr}` – Quittungen ohne Unterschriften
@@ -46,7 +46,7 @@ Anmeldung: Trainer- oder Admin-Passwort (zwei feste Firebase-Konten `trainer@wed
 
 1. Firebase-Konsole → Authentication → E-Mail/Passwort aktivieren, die zwei Konten anlegen, unter Einstellungen → Autorisierte Domains `quittung.wieselplus.de` eintragen.
 2. Firestore Database (Standort `europe-west3`) → Regeln → Inhalt von [`firestore.rules`](firestore.rules) einfügen → Veröffentlichen. Nach jeder Änderung an der Datei erneut.
-3. Passwörter ändern: in der App als Kassenwart unter „Zugänge“ (braucht das aktuelle Passwort). Aktuelles vergessen: auf der Anmeldeseite „Passwort vergessen?“ – Firebase schickt den Link an trainer@/kassenwart@weddinger-wiesel.de (beide leiten an den Kassenwart weiter). Notfalls in der Firebase-Konsole → Authentication → Users zurücksetzen.
+3. Passwörter ändern: in der App als Kassenwart unter „Zugänge“ (braucht das aktuelle Passwort). Aktuelles vergessen: auf der Anmeldeseite „Passwort vergessen?“ – Firebase schickt den Link an basketball@ bzw. spielbetrieb@weddinger-wiesel.de. Notfalls in der Firebase-Konsole → Authentication → Users zurücksetzen.
 
 ## Aufbau
 

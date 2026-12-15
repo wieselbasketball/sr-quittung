@@ -1,9 +1,9 @@
 import { deleteApp, initializeApp } from 'firebase/app';
 import {
   EmailAuthProvider, inMemoryPersistence, initializeAuth, reauthenticateWithCredential,
-  signInWithEmailAndPassword, signOut, updatePassword,
+  signOut, updatePassword,
 } from 'firebase/auth';
-import { ACCOUNTS, auth, firebaseConfig } from '../firebase';
+import { auth, firebaseConfig, roleOf, signInRole } from '../firebase';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -27,8 +27,8 @@ export function passwordError(e: unknown): string {
 /** Kassenwart ändert das eigene Passwort (Firebase verlangt dafür das aktuelle). */
 export async function changeAdminPassword(aktuell: string, neu: string): Promise<void> {
   const user = auth.currentUser;
-  if (!user || user.email !== ACCOUNTS.admin) throw new Error('Nicht als Kassenwart angemeldet.');
-  await reauthenticateWithCredential(user, EmailAuthProvider.credential(ACCOUNTS.admin, aktuell));
+  if (!user?.email || roleOf(user.email) !== 'admin') throw new Error('Nicht als Kassenwart angemeldet.');
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, aktuell));
   await updatePassword(user, neu);
 }
 
@@ -42,7 +42,7 @@ export async function changeTrainerPassword(aktuell: string, neu: string): Promi
   const tmp = initializeApp(firebaseConfig, `pw-${Date.now()}`);
   try {
     const tmpAuth = initializeAuth(tmp, { persistence: inMemoryPersistence });
-    const cred = await signInWithEmailAndPassword(tmpAuth, ACCOUNTS.trainer, aktuell);
+    const cred = await signInRole(tmpAuth, 'trainer', aktuell);
     await updatePassword(cred.user, neu);
     await signOut(tmpAuth);
   } finally {

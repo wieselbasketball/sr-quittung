@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, type Auth, type UserCredential } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // Web-App-Konfiguration aus der Firebase-Konsole. Nicht geheim: Zugriff regeln die
@@ -21,17 +21,48 @@ export const db = getFirestore(app);
 
 /**
  * Zwei feste Konten: alle Trainer teilen sich eines, der Admin hat eins.
- * In der App gibt man nur das Passwort ein. Diese Adressen stehen auch in firestore.rules.
+ * In der App gibt man nur das Passwort ein. Diese Adressen stehen auch in firestore.rules
+ * und functions/src/index.ts.
  */
 export const ACCOUNTS = {
+  trainer: 'basketball@weddinger-wiesel.de',
+  admin: 'spielbetrieb@weddinger-wiesel.de',
+} as const;
+
+/**
+ * Bisherige Adressen. Übergangsweise gelten sie weiter, bis die neuen Konten in Firebase
+ * angelegt sind; danach hier, in firestore.rules und in functions/src/index.ts entfernen.
+ */
+export const LEGACY_ACCOUNTS = {
   trainer: 'trainer@weddinger-wiesel.de',
   admin: 'kassenwart@weddinger-wiesel.de',
 } as const;
 
 export type Role = keyof typeof ACCOUNTS;
 
+/** Alle Adressen einer Rolle, die aktuelle zuerst. */
+export function emailsFor(r: Role): string[] {
+  return [ACCOUNTS[r], LEGACY_ACCOUNTS[r]];
+}
+
 export function roleOf(email: string | null | undefined): Role | null {
-  if (email === ACCOUNTS.admin) return 'admin';
-  if (email === ACCOUNTS.trainer) return 'trainer';
+  if (!email) return null;
+  if (emailsFor('admin').includes(email)) return 'admin';
+  if (emailsFor('trainer').includes(email)) return 'trainer';
   return null;
+}
+
+/** Anmelden mit der neuen Adresse, bei falschen Zugangsdaten mit der bisherigen versuchen. */
+export async function signInRole(a: Auth, r: Role, password: string): Promise<UserCredential> {
+  let first: unknown;
+  for (const email of emailsFor(r)) {
+    try {
+      return await signInWithEmailAndPassword(a, email, password);
+    } catch (e) {
+      const code = (e as { code?: string })?.code ?? '';
+      if (!/invalid-credential|user-not-found|wrong-password|invalid-login/.test(code)) throw e;
+      first ??= e;
+    }
+  }
+  throw first;
 }

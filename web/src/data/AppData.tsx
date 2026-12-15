@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { ACCOUNTS, auth, roleOf, type Role } from '../firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth, roleOf, signInRole, type Role } from '../firebase';
 import type { ExportStatus, FeeRule, Game, Receipt, Team, Trainer, TrainerContacts, User } from '../types';
 import { FirestoreStore } from './firestoreStore';
 import type { DataStore, TeamSettings } from './store';
@@ -120,7 +120,7 @@ export function AppDataProvider({ children, store: given }: { children: ReactNod
   }, [role, trainerId, trainers]);
 
   const signIn = useCallback(async (r: Role, password: string) => {
-    await signInWithEmailAndPassword(auth, ACCOUNTS[r], password);
+    await signInRole(auth, r, password);
   }, []);
   const chooseTrainer = useCallback((id: string) => {
     try { localStorage.setItem(TRAINER_KEY, id); } catch { /* ignorieren */ }

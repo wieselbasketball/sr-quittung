@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useAppData } from '../data/AppData';
-import { ACCOUNTS, auth } from '../firebase';
+import { ACCOUNTS, auth, emailsFor } from '../firebase';
 import { go } from '../lib/router';
 import type { Role } from '../firebase';
 
@@ -29,8 +29,11 @@ export function Login() {
   const forgot = async () => {
     setError(''); setInfo('');
     try {
-      await sendPasswordResetEmail(auth, ACCOUNTS[want]);
-      setInfo(`Link zum Zurücksetzen ist unterwegs an ${ACCOUNTS[want]} (geht an den Kassenwart). Bitte auch im Spam-Ordner nachsehen.`);
+      // Übergangsweise auch an die bisherige Adresse: es geht nur an das Konto, das es gibt
+      const results = await Promise.allSettled(emailsFor(want).map((m) => sendPasswordResetEmail(auth, m)));
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed && results.every((r) => r.status === 'rejected')) throw failed.reason;
+      setInfo(`Link zum Zurücksetzen ist unterwegs an ${ACCOUNTS[want]}. Bitte auch im Spam-Ordner nachsehen.`);
     } catch (e) {
       setError(authMessage(e));
     }
