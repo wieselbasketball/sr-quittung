@@ -28,8 +28,14 @@ export function AdminTeams() {
   const save = async () => {
     if (manual.some((t) => !t.name.trim())) return setMsg('Jeder zusätzliche Trainer braucht einen Namen.');
     const settings: TeamSettings = Object.fromEntries(Object.entries(konten).filter(([, k]) => k.kontoId));
-    await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })), contacts);
-    setMsg('Gespeichert.');
+    setMsg('Speichern …');
+    try {
+      await data.saveTeamsAndTrainers(settings, manual.map((t) => ({ ...t, email: '' })), contacts);
+      setMsg('Gespeichert.');
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      setMsg(`Speichern hat nicht geklappt: ${code ?? (e instanceof Error ? e.message : String(e))}`);
+    }
   };
 
   return (
