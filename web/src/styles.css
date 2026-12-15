@@ -17,12 +17,17 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; overflow-x: clip; }
 
 .app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding: 0 16px calc(104px + env(safe-area-inset-bottom)); }
-header.top { padding: calc(20px + env(safe-area-inset-top)) 0 12px; display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+/* Kopf: Vereinsname und Knöpfe (Hilfe, Abmelden) in einer Zeile, Titel darunter in voller Breite */
+header.top { padding: calc(16px + env(safe-area-inset-top)) 0 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 6px; }
+header.top > div:first-child { display: contents; }
+header.top .club { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top h1 { grid-column: 1 / -1; grid-row: 2; }
+header.top .top-actions { grid-column: 2; grid-row: 1; }
 h1 { font-size: 28px; line-height: 1.05; margin: 0; font-weight: 800; text-wrap: balance; }
 h1.big { font-size: 40px; }
 h2 { font-size: 20px; margin: 24px 0 8px; font-weight: 700; }
 .club { font-size: 13px; color: var(--mute); }
-.who { font: inherit; font-size: 13px; background: none; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; color: var(--ink); cursor: pointer; white-space: nowrap; min-height: 36px; }
+.who { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; font: inherit; font-size: 13px; background: none; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; color: var(--ink); cursor: pointer; white-space: nowrap; min-height: 36px; }
 .note, .hint { font-size: 13px; color: var(--mute); margin: 4px 0 12px; }
 .dev { font-size: 13px; color: var(--warn); margin: 4px 0 12px; }
 .label, label { display: block; font-size: 13px; color: var(--mute); margin-top: 10px; }
@@ -132,8 +137,9 @@ nav.bottom a[aria-current="page"] { color: var(--acc); box-shadow: inset 0 3px 0
   .receipt { animation: up .25s ease-out; }
   @keyframes up { from { transform: translateY(8px); opacity: 0; } }
 }
+@media (max-width: 480px) { .team-row { grid-template-columns: 1fr; gap: 6px; } }
 @media (max-width: 380px) {
-  .grid, .team-row { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; }
   .grid3 { grid-template-columns: 1fr 1fr; }
   .bar { grid-template-columns: 5.5em 1fr auto; }
 }
