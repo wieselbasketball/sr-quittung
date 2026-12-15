@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { app, db } from '../firebase';
 
@@ -26,12 +26,19 @@ export interface EvStatus {
 
 export const accountLabel = (a: EvAccount) => (a.number ? `${a.number} ${a.name}` : a.name);
 
-/** Live-Status aus Firestore (nur für das Kassenwart-Konto lesbar). */
-export function useEvStatus(): EvStatus | null {
+/**
+ * Status aus Firestore (nur für das Kassenwart-Konto lesbar). live = false liest einmal statt
+ * dauerhaft mitzuhören; die Teams-Seite braucht keine Live-Verbindung.
+ */
+export function useEvStatus(live = true): EvStatus | null {
   const [s, setS] = useState<EvStatus | null>(null);
-  useEffect(() => onSnapshot(doc(db, 'status', 'easyverein'),
-    (snap) => setS((snap.data() as EvStatus | undefined) ?? {}),
-    () => setS({})), []);
+  useEffect(() => {
+    const ref = doc(db, 'status', 'easyverein');
+    if (live) return onSnapshot(ref, (snap) => setS((snap.data() as EvStatus | undefined) ?? {}), () => setS({}));
+    let alive = true;
+    getDoc(ref).then((snap) => { if (alive) setS((snap.data() as EvStatus | undefined) ?? {}); }, () => { if (alive) setS({}); });
+    return () => { alive = false; };
+  }, [live]);
   return s;
 }
 

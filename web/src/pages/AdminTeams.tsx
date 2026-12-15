@@ -10,7 +10,7 @@ import type { TrainerContacts } from '../types';
 export function AdminTeams() {
   const data = useAppData();
   const cpTrainers = data.trainers.filter((t) => t.source === 'cp');
-  const ev = useEvStatus();
+  const ev = useEvStatus(false);
   const accounts = ev?.accounts ?? [];
   const [konten, setKonten] = useState<TeamSettings>(
     () => Object.fromEntries(data.teams.map((t) => [t.id, { kategorie: t.kategorie, kontoId: t.kontoId }])));
@@ -42,6 +42,7 @@ export function AdminTeams() {
     <main className="app">
       <Header title="Teams & Trainer" note="Mannschaften und Trainer kommen automatisch aus dem Control Panel der Website und dem Spielplan. Hier ordnest du jeder Mannschaft ein easyVerein-Buchungskonto zu und ergänzt Vertretungen." />
 
+      {!ev && <p className="note" role="status">easyVerein-Verbindung wird geladen …</p>}
       <h2>Mannschaften</h2>
       {ev && !accounts.length && <p className="note">Die Buchungskonten kommen aus easyVerein. Erst unter „Zugänge“ → „easyVerein“ verbinden.</p>}
       {accounts.length > 0 && <p className="note">{data.teams.filter((t) => !konten[t.id]?.kontoId).length} von {data.teams.length} Mannschaften haben noch kein Konto. Das ist optional – ohne Konto kommen die Belege trotzdem an, nur ohne Buchungskonto.</p>}
