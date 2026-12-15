@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAppData } from '../data/AppData';
+import { HelpButton } from './Help';
 import { go, href, type Route } from '../lib/router';
 import { shortDate } from '../lib/format';
 import type { Game, Receipt } from '../types';
@@ -15,9 +16,12 @@ export function Header({ title, note }: { title: string; note?: ReactNode }) {
           <h1>{title}</h1>
         </div>
         {user && (
-          <button className="who" onClick={() => { logout(); go({ name: 'spiele' }); }}>
-            {name} · Abmelden
-          </button>
+          <div className="top-actions">
+            <HelpButton />
+            <button className="who" onClick={() => { logout(); go({ name: 'spiele' }); }}>
+              {name} · Abmelden
+            </button>
+          </div>
         )}
       </header>
       {note && <p className="note">{note}</p>}
