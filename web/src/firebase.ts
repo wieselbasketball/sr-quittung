@@ -31,38 +31,12 @@ export const ACCOUNTS = {
 
 export type Role = keyof typeof ACCOUNTS;
 
-/**
- * Bisherige Adressen, die übergangsweise weiter gelten. Nach dem Test des neuen Admin-Kontos
- * hier, in firestore.rules und in functions/src/index.ts entfernen.
- */
-export const LEGACY_ACCOUNTS: Record<Role, string[]> = {
-  trainer: [],
-  admin: ['kassenwart@weddinger-wiesel.de'],
-};
-
-/** Alle Adressen einer Rolle, die aktuelle zuerst. */
-export function emailsFor(r: Role): string[] {
-  return [ACCOUNTS[r], ...LEGACY_ACCOUNTS[r]];
-}
-
 export function roleOf(email: string | null | undefined): Role | null {
-  if (!email) return null;
-  if (emailsFor('admin').includes(email)) return 'admin';
-  if (emailsFor('trainer').includes(email)) return 'trainer';
+  if (email === ACCOUNTS.admin) return 'admin';
+  if (email === ACCOUNTS.trainer) return 'trainer';
   return null;
 }
 
-/** Anmelden mit der neuen Adresse, bei falschen Zugangsdaten mit der bisherigen versuchen. */
-export async function signInRole(a: Auth, r: Role, password: string): Promise<UserCredential> {
-  let first: unknown;
-  for (const email of emailsFor(r)) {
-    try {
-      return await signInWithEmailAndPassword(a, email, password);
-    } catch (e) {
-      const code = (e as { code?: string })?.code ?? '';
-      if (!/invalid-credential|user-not-found|wrong-password|invalid-login/.test(code)) throw e;
-      first ??= e;
-    }
-  }
-  throw first;
+export function signInRole(a: Auth, r: Role, password: string): Promise<UserCredential> {
+  return signInWithEmailAndPassword(a, ACCOUNTS[r], password);
 }

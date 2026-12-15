@@ -14,8 +14,7 @@ initializeApp();
 const db = getFirestore();
 setGlobalOptions({ region: 'europe-west3', maxInstances: 2 });
 
-/** Admin-Konto; die zweite Adresse ist die bisherige und gilt übergangsweise weiter. */
-const ADMIN_EMAILS = ['spielbetrieb@weddinger-wiesel.de', 'kassenwart@weddinger-wiesel.de'];
+const ADMIN_EMAIL = 'spielbetrieb@weddinger-wiesel.de';
 const DAY = 86_400_000;
 /** easyVerein: Schlüssel 30 Tage gültig, ab Tag 15 erneuerbar */
 const REFRESH_AFTER_DAYS = 15;
@@ -26,7 +25,7 @@ const secretRef = db.doc('secrets/easyverein');
 const statusRef = db.doc('status/easyverein');
 
 function requireAdmin(req: CallableRequest) {
-  if (!ADMIN_EMAILS.includes(req.auth?.token.email ?? '')) {
+  if (req.auth?.token.email !== ADMIN_EMAIL) {
     throw new HttpsError('permission-denied', 'Nur mit dem Kassenwart-Zugang möglich.');
   }
 }
