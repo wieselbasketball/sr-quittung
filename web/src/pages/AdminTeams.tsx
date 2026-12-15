@@ -20,6 +20,7 @@ export function AdminTeams() {
     setContacts((p) => { const n = { ...p }; if (c) n[id] = c; else delete n[id]; return n; });
   const evOn = Boolean(ev?.connected);
   const [msg, setMsg] = useState('');
+  const [editKonto, setEditKonto] = useState<string | null>(null);
 
   const setTrainer = (i: number, patch: Partial<Trainer>) => setManual((p) => p.map((t, j) => (j === i ? { ...t, ...patch } : t)));
   const toggleTeam = (i: number, teamId: string, on: boolean) =>
@@ -55,15 +56,26 @@ export function AdminTeams() {
               <div className="meta">Trainer: {data.trainers.filter((x) => x.teamIds.includes(t.id)).map((x) => x.name).join(', ') || '–'}</div>
             </div>
             <div>
-              <label htmlFor={`kat-${t.id}`}>easyVerein-Buchungskonto</label>
-              <select id={`kat-${t.id}`} value={konten[t.id]?.kontoId ?? ''} disabled={!accounts.length}
-                onChange={(e) => {
-                  const a = accounts.find((x) => x.id === Number(e.target.value));
-                  setKonten((p) => ({ ...p, [t.id]: a ? { kontoId: a.id, kategorie: accountLabel(a) } : {} }));
-                }}>
-                <option value="">{accounts.length ? '– Konto wählen –' : (konten[t.id]?.kategorie || '– erst easyVerein verbinden –')}</option>
-                {accounts.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
-              </select>
+              <span className="label">easyVerein-Buchungskonto (optional)</span>
+              {editKonto === t.id ? (
+                // Nur eine Auswahlliste auf einmal: euer Kontenrahmen hat sehr viele Konten,
+                // eine volle Liste je Mannschaft hat Handys und Browser überfordert.
+                <select aria-label={`Buchungskonto für ${t.name}`} autoFocus value={konten[t.id]?.kontoId ?? ''}
+                  onChange={(e) => {
+                    const a = accounts.find((x) => x.id === Number(e.target.value));
+                    setKonten((p) => ({ ...p, [t.id]: a ? { kontoId: a.id, kategorie: accountLabel(a) } : {} }));
+                    setEditKonto(null);
+                  }}
+                  onBlur={() => setEditKonto(null)}>
+                  <option value="">– kein Konto –</option>
+                  {accounts.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
+                </select>
+              ) : (
+                <div className="contact">
+                  <span className="meta">{konten[t.id]?.kategorie || 'kein Konto'}</span>
+                  {accounts.length > 0 && <button type="button" className="link" onClick={() => setEditKonto(t.id)}>{konten[t.id]?.kontoId ? 'ändern' : 'Konto wählen'}</button>}
+                </div>
+              )}
             </div>
           </div>
         ))}
