@@ -25,9 +25,10 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState('');
   const [info, setInfo] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const forgot = async () => {
-    setError(''); setInfo('');
+    setConfirmReset(false); setError(''); setInfo('');
     try {
       await sendPasswordResetEmail(auth, ACCOUNTS[want]);
       setInfo('Link zum Zurücksetzen ist per E-Mail unterwegs.');
@@ -84,14 +85,22 @@ export function Login() {
       {hero}
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="seg" role="group" aria-label="Anmelden als">
-          <button type="button" aria-pressed={want === 'trainer'} onClick={() => { setWant('trainer'); setInfo(''); }}>Trainer</button>
-          <button type="button" aria-pressed={want === 'admin'} onClick={() => { setWant('admin'); setInfo(''); }}>Admin</button>
+          <button type="button" aria-pressed={want === 'trainer'} onClick={() => { setWant('trainer'); setInfo(''); setConfirmReset(false); }}>Trainer</button>
+          <button type="button" aria-pressed={want === 'admin'} onClick={() => { setWant('admin'); setInfo(''); setConfirmReset(false); }}>Admin</button>
         </div>
         <label htmlFor="pw">{want === 'admin' ? 'Admin-Passwort' : 'Trainer-Passwort'}</label>
         <input id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? 'Anmelden …' : 'Anmelden'}</button>
-        <button className="link" type="button" onClick={() => void forgot()}>Passwort vergessen?</button>
+        {confirmReset ? (
+          <div className="confirm-reset" role="group" aria-label="Passwort zurücksetzen">
+            <p>{want === 'admin' ? 'Admin' : 'Trainer'}-Passwort zurücksetzen? Der Link dafür kommt per E-Mail.</p>
+            <button className="btn small" type="button" onClick={() => void forgot()}>Ja, Link schicken</button>
+            <button className="btn small ghost" type="button" onClick={() => setConfirmReset(false)}>Abbrechen</button>
+          </div>
+        ) : (
+          <button className="link" type="button" onClick={() => { setConfirmReset(true); setInfo(''); }}>Passwort vergessen?</button>
+        )}
         {info && <p className="ok-msg" role="status">{info}</p>}
         <p className="note">Das Trainer-Passwort bekommst du vom Kassenwart. Du bleibst auf diesem Gerät angemeldet.</p>
       </form>
