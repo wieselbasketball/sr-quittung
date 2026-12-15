@@ -45,9 +45,9 @@ export function AdminTeams() {
       <h2>Mannschaften</h2>
       {ev && !accounts.length && <p className="note">Die Buchungskonten kommen aus easyVerein. Erst unter „Zugänge“ → „easyVerein“ verbinden.</p>}
       {accounts.length > 0 && <p className="note">{data.teams.filter((t) => !konten[t.id]?.kontoId).length} von {data.teams.length} Mannschaften haben noch kein Konto. Das ist optional – ohne Konto kommen die Belege trotzdem an, nur ohne Buchungskonto.</p>}
-      <div className="card">
+      <div className="team-list">
         {data.teams.map((t) => (
-          <div className="team-row" key={t.id}>
+          <div className="card team-row" key={t.id}>
             <div>
               <b>{t.name}</b>
               <div className="meta">{t.ligen.join(' · ')}</div>
@@ -78,9 +78,9 @@ export function AdminTeams() {
         </p>
       )}
       {cpTrainers.length > 0 && (
-        <div className="card">
+        <div className="team-list">
           {cpTrainers.map((t) => (
-            <div className="team-row" key={t.id}>
+            <div className="card team-row" key={t.id}>
               <div>
                 <b>{t.name}</b>
                 <div className="meta">{t.teamIds.map((id) => data.team(id).name).join(', ')}</div>
