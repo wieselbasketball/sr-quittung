@@ -30,7 +30,7 @@ export function Login() {
     setError(''); setInfo('');
     try {
       await sendPasswordResetEmail(auth, ACCOUNTS[want]);
-      setInfo(`Link zum Zurücksetzen ist unterwegs an ${ACCOUNTS[want]}. Bitte auch im Spam-Ordner nachsehen.`);
+      setInfo('Link zum Zurücksetzen ist per E-Mail unterwegs.');
     } catch (e) {
       setError(authMessage(e));
     }

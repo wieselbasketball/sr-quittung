@@ -69,7 +69,7 @@ export function AdminAccounts() {
         currentLabel="Dein aktuelles Passwort"
         onChange={changeAdminPassword}
       />
-      <p className="note">Aktuelles Passwort vergessen? Abmelden und auf der Anmeldeseite „Passwort vergessen?“ tippen – der Link geht per Mail an den Kassenwart.</p>
+      <p className="note">Aktuelles Passwort vergessen? Abmelden und auf der Anmeldeseite „Passwort vergessen?“ tippen – der Link kommt per E-Mail.</p>
     </main>
   );
 }
